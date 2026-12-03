@@ -21,7 +21,7 @@ export function rejectStripeBillingRoute(): NextResponse | null {
   return NextResponse.json(
     {
       error:
-        "Billing for this product is managed through the Fanvue App Store. Open Pricing to subscribe or buy credits.",
+        "Open Pricing to buy a one-time credit pack through Fanvue.",
     },
     { status: 400 }
   )

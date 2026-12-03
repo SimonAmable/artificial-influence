@@ -29,12 +29,13 @@ export function CreditsSettingsPanel({
   onCloseModal,
 }: CreditsSettingsPanelProps) {
   const isModal = variant === "modal"
+  const isPresence = isPresenceProduct()
   const [portalLoading, setPortalLoading] = React.useState(false)
 
   const handleManageBilling = async () => {
     setPortalLoading(true)
     try {
-      if (isPresenceProduct()) {
+      if (isPresence) {
         const listingUrl = await fetchFanvueBillingUrl({ kind: "listing" })
         window.location.href = listingUrl
         return
@@ -86,12 +87,14 @@ export function CreditsSettingsPanel({
         </p>
       </div>
 
-      <div className={isModal ? "border-t border-border/60 pt-1" : "rounded-2xl border border-border/60 bg-background/80 px-4"}>
-        <SettingsSection>
-          <SettingsRow label="Plan" value={subscriptionStatus} />
-          <SettingsRow label="Renewal" value={renewalDate} />
-        </SettingsSection>
-      </div>
+      {!isPresence || hasSubscription ? (
+        <div className={isModal ? "border-t border-border/60 pt-1" : "rounded-2xl border border-border/60 bg-background/80 px-4"}>
+          <SettingsSection>
+            <SettingsRow label="Plan" value={subscriptionStatus} />
+            <SettingsRow label="Renewal" value={renewalDate} />
+          </SettingsSection>
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Button type="button" className={pillBtn} onClick={handleBuyCredits}>
@@ -107,21 +110,25 @@ export function CreditsSettingsPanel({
           >
             {portalLoading ? "Opening…" : "Manage billing"}
           </Button>
-        ) : (
+        ) : !isPresence ? (
           <Button type="button" variant="outline" className={pillBtn} onClick={handleUpgrade}>
             Upgrade plan
           </Button>
-        )}
-        <Button asChild variant="outline" className={pillBtn}>
-          <Link href="/pricing" onClick={() => onCloseModal?.()}>
-            View all plans
-          </Link>
-        </Button>
-        <Button asChild variant="outline" className={pillBtn}>
-          <Link href="/dashboard/subscription" onClick={() => onCloseModal?.()}>
-            Subscription details
-          </Link>
-        </Button>
+        ) : null}
+        {!isPresence ? (
+          <Button asChild variant="outline" className={pillBtn}>
+            <Link href="/pricing" onClick={() => onCloseModal?.()}>
+              View all plans
+            </Link>
+          </Button>
+        ) : null}
+        {!isPresence || hasSubscription ? (
+          <Button asChild variant="outline" className={pillBtn}>
+            <Link href="/dashboard/subscription" onClick={() => onCloseModal?.()}>
+              Subscription details
+            </Link>
+          </Button>
+        ) : null}
       </div>
     </div>
   )

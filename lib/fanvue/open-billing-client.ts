@@ -1,9 +1,8 @@
-import type { FanvueCreditItemKey, FanvuePlanKey } from "@/lib/fanvue/app-store"
+import type { FanvueCreditPack } from "@/lib/fanvue/credit-packs"
 
 export type FanvueBillingRequest =
   | { kind: "listing" }
-  | { kind: "plan"; plan: FanvuePlanKey }
-  | { kind: "item"; item: FanvueCreditItemKey }
+  | { kind: "item"; credits: FanvueCreditPack["credits"] }
 
 export async function fetchFanvueBillingUrl(params: FanvueBillingRequest): Promise<string> {
   const response = await fetch("/api/billing/fanvue/checkout", {

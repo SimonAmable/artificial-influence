@@ -12,11 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { createClient } from '@/lib/supabase/client';
 import { CREDIT_PACK_CENTS_PER_CREDIT } from '@/lib/credit-packs';
-import { FANVUE_CREDIT_PACK_PRICES_USD } from '@/lib/fanvue/billing-config';
-import {
-  mapCreditsToFanvueItem,
-  type FanvueCreditItemKey,
-} from '@/lib/fanvue/app-store';
+import { FANVUE_CREDIT_PACKS, findFanvueCreditPack } from '@/lib/fanvue/credit-packs';
 import { fetchFanvueBillingUrl } from '@/lib/fanvue/open-billing-client';
 import { isPresenceProduct } from '@/lib/product/require-presence';
 import { cn } from '@/lib/utils';
@@ -28,13 +24,6 @@ type CreditPackGridProps = {
 };
 
 const STRIPE_PACK_AMOUNTS = [10, 25, 50, 100] as const;
-
-const PRESENCE_PACKS: Array<{ credits: FanvueCreditItemKey; price: number }> = [
-  { credits: '200', price: FANVUE_CREDIT_PACK_PRICES_USD['200'] },
-  { credits: '500', price: FANVUE_CREDIT_PACK_PRICES_USD['500'] },
-  { credits: '1000', price: FANVUE_CREDIT_PACK_PRICES_USD['1000'] },
-  { credits: '2000', price: FANVUE_CREDIT_PACK_PRICES_USD['2000'] },
-];
 
 function toStripeCredits(amountDollars: number) {
   return (amountDollars * 100) / CREDIT_PACK_CENTS_PER_CREDIT;
@@ -61,13 +50,6 @@ export function CreditPackGrid({ className, redirectPath = '/pricing' }: CreditP
     };
   });
 
-  const presencePacks = PRESENCE_PACKS.map((pack) => ({
-    credits: Number(pack.credits),
-    price: pack.price,
-    imageEstimate: Number(pack.credits) / 2,
-    itemKey: pack.credits,
-  }));
-
   const startCheckout = async (credits: number) => {
     setError(null);
     setActiveCredits(credits);
@@ -83,10 +65,9 @@ export function CreditPackGrid({ className, redirectPath = '/pricing' }: CreditP
       }
 
       if (isPresence) {
-        const itemKey = mapCreditsToFanvueItem(credits);
-        const checkoutUrl = itemKey
-          ? await fetchFanvueBillingUrl({ kind: 'item', item: itemKey })
-          : await fetchFanvueBillingUrl({ kind: 'listing' });
+        const pack = findFanvueCreditPack(credits);
+        if (!pack) throw new Error('Choose a one-time credit pack.');
+        const checkoutUrl = await fetchFanvueBillingUrl({ kind: 'item', credits: pack.credits });
         window.location.assign(checkoutUrl);
         return;
       }
@@ -124,11 +105,11 @@ export function CreditPackGrid({ className, redirectPath = '/pricing' }: CreditP
       <div
         className={cn(
           'grid grid-cols-1 gap-4 sm:grid-cols-2',
-          isPresence ? 'xl:grid-cols-4' : 'xl:grid-cols-5'
+          isPresence ? 'lg:grid-cols-3' : 'xl:grid-cols-5'
         )}
       >
         {isPresence
-          ? presencePacks.map((pack) => (
+          ? FANVUE_CREDIT_PACKS.map((pack) => (
               <article
                 key={pack.credits}
                 className={cn(
@@ -137,13 +118,13 @@ export function CreditPackGrid({ className, redirectPath = '/pricing' }: CreditP
               >
                 <div>
                   <p className="text-4xl font-semibold tracking-tight">
-                    {formatPackPrice(pack.price)}
+                    {formatPackPrice(pack.amountCents / 100)} <span className="text-sm text-muted-foreground">USD</span>
                   </p>
                   <p className="mt-7 text-lg font-medium text-foreground">
                     {pack.credits.toLocaleString()} credits
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    ~ {pack.imageEstimate.toLocaleString()} Nano Banana images
+                    ~ {(pack.credits / 2).toLocaleString()} Nano Banana images
                   </p>
                 </div>
 
@@ -221,7 +202,7 @@ export function CreditPackGrid({ className, redirectPath = '/pricing' }: CreditP
         ) : null}
       </div>
 
-      {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
+      {error ? <p role="alert" className="mt-4 text-sm text-destructive">{error}</p> : null}
 
       {!isPresence ? (
         <Dialog open={customOpen} onOpenChange={setCustomOpen}>

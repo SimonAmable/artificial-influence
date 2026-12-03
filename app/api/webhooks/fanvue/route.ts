@@ -6,6 +6,7 @@ import {
   handleFanvueSubscriptionActivated,
   handleFanvueSubscriptionCancelChanged,
   recordFanvueWebhookEvent,
+  type FanvuePaymentPayload,
 } from "@/lib/fanvue/billing-service"
 import { verifyFanvueWebhookSignature } from "@/lib/fanvue/verify-webhook"
 
@@ -33,7 +34,7 @@ export async function POST(request: NextRequest) {
   let envelope: {
     id?: string
     type?: string
-    data?: { object?: unknown }
+    data?: FanvuePaymentPayload
   }
 
   try {
@@ -42,20 +43,25 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 })
   }
 
-  const eventId = envelope.id
-  const eventType = envelope.type
+  const eventId = envelope?.id
+  const eventType = envelope?.type
   if (!eventId || !eventType) {
     return NextResponse.json({ error: "Missing event id or type" }, { status: 400 })
   }
 
-  const isNew = await recordFanvueWebhookEvent(eventId, eventType, envelope)
-  if (!isNew) {
-    return NextResponse.json({ received: true, duplicate: true })
-  }
-
   try {
-    const payload = envelope.data as { object?: string } | undefined
-    const resource = payload as Record<string, unknown> | undefined
+    const resource = envelope.data
+    if (eventType === "app.payment.succeeded" && resource?.billing_reason === "one_time") {
+      // The purchase invoice is idempotent. Fulfill before recording the event so failed grants can retry.
+      await handleFanvuePaymentSucceeded(resource, signingSecret)
+      await recordFanvueWebhookEvent(eventId, eventType, envelope)
+      return NextResponse.json({ received: true })
+    }
+
+    const isNew = await recordFanvueWebhookEvent(eventId, eventType, envelope)
+    if (!isNew) {
+      return NextResponse.json({ received: true, duplicate: true })
+    }
 
     switch (eventType) {
       case "app.subscription.activated":
@@ -65,7 +71,7 @@ export async function POST(request: NextRequest) {
         await handleFanvueSubscriptionCancelChanged(resource as never)
         break
       case "app.payment.succeeded":
-        await handleFanvuePaymentSucceeded(resource as never)
+        if (resource) await handleFanvuePaymentSucceeded(resource, signingSecret)
         break
       default:
         console.log("[fanvue/webhook] ignored event", eventType)

@@ -2,6 +2,8 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { MIN_CREDIT_PURCHASE_CENTS } from "@/lib/credit-packs"
+import { getFanvueAppUuid } from "@/lib/fanvue/app-store"
 import {
   creditsForFanvueItemUuid,
   creditsForFanvuePlanUuid,
@@ -10,6 +12,7 @@ import {
   resolveFanvuePlanKeyFromUuid,
 } from "@/lib/fanvue/billing-config"
 import { createServiceRoleClient } from "@/lib/supabase/service-role"
+import { readFanvueCreditPurchaseUserId } from "@/lib/fanvue/credit-purchase-reference"
 
 export type FanvueSubscriptionMe = {
   appUuid?: string
@@ -22,12 +25,13 @@ export type FanvueSubscriptionMe = {
   cancelAtPeriodEnd?: boolean
 }
 
-type FanvuePaymentPayload = {
+export type FanvuePaymentPayload = {
   object?: string
   id?: string
   status?: string
   billing_reason?: "one_time" | "subscription_initial" | "subscription_renewal"
   gross?: number
+  client_reference_id?: string | null
   purchase_reference?: string
   item?: { uuid?: string | null }
   app?: { uuid?: string | null }
@@ -200,29 +204,23 @@ export async function grantFanvueMonthlyCredits(params: {
 
 export async function fulfillFanvueCreditPack(params: {
   userId: string
-  itemUuid: string | null
+  credits: number
   invoiceId: string
   amountCents: number
 }): Promise<void> {
-  const credits = creditsForFanvueItemUuid(params.itemUuid)
-  if (credits <= 0) {
-    console.warn("[fanvue/billing] unknown credit item", params.itemUuid)
-    return
-  }
-
   const supabase = getServiceClient()
   const { error } = await supabase.rpc("fulfill_fanvue_credit_purchase", {
     p_invoice_id: params.invoiceId,
     p_user_id: params.userId,
-    p_credits: credits,
-    p_amount_cents: Math.max(500, params.amountCents),
+    p_credits: params.credits,
+    p_amount_cents: params.amountCents,
   })
 
   if (error) {
     throw new Error(error.message)
   }
 
-  console.log(`[fanvue/billing] fulfilled ${credits} credit pack for ${params.userId}`)
+  console.log(`[fanvue/billing] processed credit pack invoice ${params.invoiceId}`)
 }
 
 export async function recordFanvueWebhookEvent(
@@ -285,7 +283,30 @@ export async function handleFanvueSubscriptionCancelChanged(
   })
 }
 
-export async function handleFanvuePaymentSucceeded(payload: FanvuePaymentPayload): Promise<void> {
+export async function handleFanvuePaymentSucceeded(payload: FanvuePaymentPayload, signingSecret: string): Promise<void> {
+  if (payload.billing_reason === "one_time") {
+    if (payload.id?.startsWith("TEST-")) return
+    const appUuid = getFanvueAppUuid()
+    if (!appUuid || payload.app?.uuid !== appUuid || payload.object !== "payment" || payload.status !== "succeeded") {
+      throw new Error(`Unexpected Fanvue payment resource for invoice ${payload.id}`)
+    }
+
+    const credits = creditsForFanvueItemUuid(payload.item?.uuid)
+    if (!credits) {
+      throw new Error(`Unconfigured Fanvue credit item for invoice ${payload.id}`)
+    }
+
+    const userId = readFanvueCreditPurchaseUserId(payload.client_reference_id, credits, signingSecret)
+    const amountCents = payload.gross
+    if (!userId || !payload.id || amountCents === undefined || !Number.isInteger(amountCents) || amountCents < MIN_CREDIT_PURCHASE_CENTS) {
+      console.warn("[fanvue/billing] one-time payment needs reconciliation", payload.id)
+      return
+    }
+
+    await fulfillFanvueCreditPack({ userId, credits, invoiceId: payload.id, amountCents })
+    return
+  }
+
   const buyerUuid = payload.buyer?.uuid
   const userId = await resolveUserIdFromFanvueBuyer(buyerUuid)
   if (!userId) {
@@ -295,18 +316,6 @@ export async function handleFanvuePaymentSucceeded(payload: FanvuePaymentPayload
 
   const billingReason = payload.billing_reason
   const invoiceId = payload.id ?? `fanvue-payment-${Date.now()}`
-  const amountCents = typeof payload.gross === "number" ? payload.gross : 0
-
-  if (billingReason === "one_time") {
-    await fulfillFanvueCreditPack({
-      userId,
-      itemUuid: payload.item?.uuid ?? null,
-      invoiceId,
-      amountCents,
-    })
-    return
-  }
-
   if (billingReason === "subscription_initial" || billingReason === "subscription_renewal") {
     const subscriptionId = payload.purchase_reference
     if (!subscriptionId) {

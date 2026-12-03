@@ -6,6 +6,7 @@ import { PricingSection } from "@/components/landing/pricing-section"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogOverlay, DialogPortal } from "@/components/ui/dialog"
 import type { PricingPlansModalTab } from "@/lib/pricing-upsell"
+import { isPresenceProduct } from "@/lib/product/require-presence"
 
 type PricingPlansDialogProps = {
   open: boolean
@@ -18,6 +19,8 @@ export function PricingPlansDialog({
   onOpenChange,
   initialTab,
 }: PricingPlansDialogProps) {
+  const isPresence = isPresenceProduct()
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPortal>
@@ -25,9 +28,11 @@ export function PricingPlansDialog({
         <DialogPrimitive.Content
           className="fixed inset-0 z-50 flex h-dvh w-screen flex-col bg-background outline-none"
         >
-          <DialogPrimitive.Title className="sr-only">Pricing plans</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="sr-only">
+            {isPresence ? "Credit packs" : "Pricing plans"}
+          </DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">
-            Review subscription plans and credit packs to continue generating images.
+            {isPresence ? "Buy a one-time credit pack through Fanvue." : "Review subscription plans and credit packs."}
           </DialogPrimitive.Description>
 
           <Button
@@ -36,7 +41,7 @@ export function PricingPlansDialog({
             size="icon"
             className="absolute top-4 right-4 z-[60] rounded-full"
             onClick={() => onOpenChange(false)}
-            aria-label="Close pricing plans"
+            aria-label="Close pricing"
           >
             <XIcon className="size-4" />
           </Button>

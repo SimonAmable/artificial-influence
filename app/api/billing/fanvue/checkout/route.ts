@@ -1,69 +1,46 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { isFanvueBillingProduct } from "@/lib/billing/require-stripe-billing"
-import {
-  getFanvueAppStoreListingUrl,
-  getFanvueCheckoutUrl,
-  getFanvueCreditCheckoutUrl,
-  type FanvueCreditItemKey,
-  type FanvuePlanKey,
-} from "@/lib/fanvue/app-store"
-
-const PLAN_KEYS: FanvuePlanKey[] = ["free", "starter", "pro"]
-const ITEM_KEYS: FanvueCreditItemKey[] = ["200", "500", "1000", "2000"]
+import { getFanvueAppStoreListingUrl } from "@/lib/fanvue/app-store"
+import { getFanvueCreditCheckoutUrl } from "@/lib/fanvue/billing-config"
+import { findFanvueCreditPack } from "@/lib/fanvue/credit-packs"
+import { createFanvueCreditPurchaseReference } from "@/lib/fanvue/credit-purchase-reference"
+import { createClient } from "@/lib/supabase/server"
 
 export async function POST(request: NextRequest) {
   if (!isFanvueBillingProduct()) {
     return NextResponse.json({ error: "Fanvue billing is not enabled for this product." }, { status: 400 })
   }
 
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 })
+  const body: { kind?: unknown; credits?: unknown } | null = await request.json().catch(() => null)
+  if (body?.kind === "listing") {
+    const url = getFanvueAppStoreListingUrl()
+    return url
+      ? NextResponse.json({ url })
+      : NextResponse.json({ error: "The Fanvue listing is unavailable." }, { status: 503 })
   }
 
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
+  const pack = findFanvueCreditPack(body?.credits)
+  if (body?.kind !== "item" || !pack) {
+    return NextResponse.json({ error: "Choose a one-time credit pack." }, { status: 400 })
   }
 
-  const { kind, plan, item } = body as {
-    kind?: string
-    plan?: string
-    item?: string
+  const supabase = await createClient()
+  const { data: { user }, error } = await supabase.auth.getUser()
+  if (error || !user) {
+    return NextResponse.json({ error: "Sign in to purchase credits." }, { status: 401 })
   }
 
-  let url: string | null = null
-
-  switch (kind) {
-    case "listing":
-      url = getFanvueAppStoreListingUrl()
-      break
-    case "plan": {
-      if (!plan || !PLAN_KEYS.includes(plan as FanvuePlanKey)) {
-        return NextResponse.json({ error: "Invalid plan" }, { status: 400 })
-      }
-      url = getFanvueCheckoutUrl(plan as FanvuePlanKey, { action: "checkout" })
-      break
-    }
-    case "item": {
-      if (!item || !ITEM_KEYS.includes(item as FanvueCreditItemKey)) {
-        return NextResponse.json({ error: "Invalid credit item" }, { status: 400 })
-      }
-      url = getFanvueCreditCheckoutUrl(item as FanvueCreditItemKey, { action: "checkout" })
-      break
-    }
-    default:
-      return NextResponse.json({ error: "Invalid kind" }, { status: 400 })
+  const signingSecret = process.env.FANVUE_WEBHOOK_SECRET?.trim()
+  const checkoutUrl = signingSecret ? await getFanvueCreditCheckoutUrl(pack).catch((error) => {
+    console.error("[fanvue/checkout] pricing unavailable", error instanceof Error ? error.message : error)
+    return null
+  }) : null
+  if (!checkoutUrl || !signingSecret) {
+    return NextResponse.json({ error: "This pack is not available for purchase yet. Please check back later." }, { status: 503 })
   }
 
-  if (!url) {
-    return NextResponse.json(
-      { error: "Fanvue billing is not configured yet." },
-      { status: 503 }
-    )
-  }
-
-  return NextResponse.json({ url })
+  const url = new URL(checkoutUrl)
+  url.searchParams.set("client_reference_id", createFanvueCreditPurchaseReference(user.id, pack.credits, signingSecret))
+  return NextResponse.json({ url: url.toString() })
 }

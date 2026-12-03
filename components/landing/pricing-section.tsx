@@ -18,11 +18,7 @@ import {
 } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import { isPresenceProduct } from '@/lib/product/require-presence';
-import { currentProduct } from '@/lib/product/current';
-import { mapInternalPlanToFanvue } from '@/lib/fanvue/app-store';
-import { fetchFanvueBillingUrl } from '@/lib/fanvue/open-billing-client';
-import { getFanvuePlanCtaState } from '@/lib/fanvue/plan-cta';
-import { FANVUE_PLAN_PRICES_USD, FANVUE_MONTHLY_CREDITS } from '@/lib/fanvue/billing-config';
+import { FANVUE_MONTHLY_CREDITS } from '@/lib/fanvue/billing-config';
 import {
   getFeaturedPlanEstimates,
   getModelEstimateLines,
@@ -301,29 +297,6 @@ const monthlyPlans: PricingPlan[] = [
   //     },
   //   ],
   //   },
-];
-
-const presenceMonthlyPlans: PricingPlan[] = [
-  freePlan,
-  {
-    ...monthlyPlans[1],
-    id: 'starter-monthly',
-    name: 'Starter',
-    price: FANVUE_PLAN_PRICES_USD.starter,
-    priceId: undefined,
-    credits: FANVUE_MONTHLY_CREDITS.starter,
-    creditsLabel: `${FANVUE_MONTHLY_CREDITS.starter} credits / month`,
-  },
-  {
-    ...monthlyPlans[2],
-    id: 'pro-monthly',
-    name: 'Pro',
-    price: FANVUE_PLAN_PRICES_USD.pro,
-    priceId: undefined,
-    credits: FANVUE_MONTHLY_CREDITS.pro,
-    creditsLabel: `${FANVUE_MONTHLY_CREDITS.pro} credits / month`,
-    popular: true,
-  },
 ];
 
 const yearlyPlans: PricingPlan[] = [
@@ -939,16 +912,37 @@ type SubscriptionUiState =
       status: 'ready';
       isLoggedIn: boolean;
       activePriceId: string | null;
-      activePlanUuid: string | null;
-      activePlanName: string | null;
     };
 
-export function PricingSection({
+export function PricingSection(props: PricingSectionProps) {
+  return isPresenceProduct() ? <PresenceCreditPricing {...props} /> : <SubscriptionPricingSection {...props} />;
+}
+
+function PresenceCreditPricing({ embedded = false, compact = false }: PricingSectionProps) {
+  return (
+    <section
+      id={embedded && !compact ? 'pricing' : undefined}
+      className={cn(
+        'bg-background px-4 sm:px-6 lg:px-8',
+        embedded && !compact && 'scroll-mt-24 py-16 sm:py-24',
+        compact && 'py-6 sm:py-10',
+        !embedded && 'min-h-[90vh] py-8 sm:py-12',
+      )}
+    >
+      <header className="mx-auto mb-8 max-w-xl text-center">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{presenceLandingCopy.pricing.title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{presenceLandingCopy.pricing.description}</p>
+      </header>
+      <CreditPackGrid />
+    </section>
+  );
+}
+
+function SubscriptionPricingSection({
   embedded = false,
   compact = false,
   initialTab = 'monthly',
 }: PricingSectionProps) {
-  const isPresence = isPresenceProduct();
   const [loading, setLoading] = useState<string | null>(null);
   const [activePricingTab, setActivePricingTab] = useState<PricingTab>(initialTab);
   const [subscriptionState, setSubscriptionState] = useState<SubscriptionUiState>({
@@ -963,26 +957,11 @@ export function PricingSection({
   const plusCardRef = useRef<HTMLDivElement>(null);
   const maxCardRef = useRef<HTMLDivElement>(null);
 
-  const isSubscriptionTab = activePricingTab === 'monthly' || (!isPresence && activePricingTab === 'yearly');
-  const pricingPlans = isPresence
-    ? presenceMonthlyPlans
-    : activePricingTab === 'yearly'
-      ? yearlyPlans
-      : monthlyPlans;
-  const staticHeaderCopy = isPresence
-    ? {
-        title: presenceLandingCopy.pricing.title,
-        description: presenceLandingCopy.pricing.description,
-      }
-    : {
-        title: 'Pick Your Plan',
-        description: 'Simple affordable pricing. Credits never expire.',
-      };
+  const isSubscriptionTab = activePricingTab === 'monthly' || activePricingTab === 'yearly';
+  const pricingPlans = activePricingTab === 'yearly' ? yearlyPlans : monthlyPlans;
   const headerCopy: Record<PricingTab, { footer: string }> = {
     monthly: {
-      footer: isPresence
-        ? presenceLandingCopy.pricing.monthlyFooter
-        : 'Create consistently with credits that stay in your balance, plus priority access on higher tiers and unlimited Instagram and TikTok connections on every plan. Cancel anytime.',
+      footer: 'Create consistently with credits that stay in your balance, plus priority access on higher tiers and unlimited Instagram and TikTok connections on every plan. Cancel anytime.',
     },
     yearly: {
       footer:
@@ -1013,38 +992,6 @@ export function PricingSection({
 
         if (cancelled) return;
 
-        if (isPresence) {
-          if (!user) {
-            if (!cancelled) {
-              setSubscriptionState({
-                status: 'ready',
-                isLoggedIn: false,
-                activePriceId: null,
-                activePlanUuid: null,
-                activePlanName: null,
-              });
-            }
-            return;
-          }
-
-          const response = await fetch('/api/billing/subscription');
-          const data = (await response.json()) as {
-            activePlanUuid?: string | null;
-            activePlanName?: string | null;
-          };
-
-          if (!cancelled) {
-            setSubscriptionState({
-              status: 'ready',
-              isLoggedIn: true,
-              activePriceId: null,
-              activePlanUuid: data.activePlanUuid ?? null,
-              activePlanName: data.activePlanName ?? null,
-            });
-          }
-          return;
-        }
-
         let activePriceId: string | null = null;
         if (user) {
           const { data } = await supabase
@@ -1064,8 +1011,6 @@ export function PricingSection({
             status: 'ready',
             isLoggedIn: Boolean(user),
             activePriceId,
-            activePlanUuid: null,
-            activePlanName: null,
           });
         }
       } catch (error) {
@@ -1075,8 +1020,6 @@ export function PricingSection({
             status: 'ready',
             isLoggedIn: false,
             activePriceId: null,
-            activePlanUuid: null,
-            activePlanName: null,
           });
         }
       }
@@ -1087,15 +1030,11 @@ export function PricingSection({
     return () => {
       cancelled = true;
     };
-  }, [supabase, isPresence]);
+  }, [supabase]);
 
   const planStateReady = subscriptionState.status === 'ready';
   const activePriceId =
     subscriptionState.status === 'ready' ? subscriptionState.activePriceId : null;
-  const activePlanUuid =
-    subscriptionState.status === 'ready' ? subscriptionState.activePlanUuid : null;
-  const activePlanName =
-    subscriptionState.status === 'ready' ? subscriptionState.activePlanName : null;
   const isLoggedIn = subscriptionState.status === 'ready' ? subscriptionState.isLoggedIn : false;
 
   const handleManageBilling = async (planId: string) => {
@@ -1108,12 +1047,6 @@ export function PricingSection({
 
       if (!user) {
         router.push('/login?redirect=/pricing');
-        return;
-      }
-
-      if (isPresenceProduct()) {
-        const checkoutUrl = await fetchFanvueBillingUrl({ kind: 'listing' });
-        window.location.assign(checkoutUrl);
         return;
       }
 
@@ -1156,15 +1089,6 @@ export function PricingSection({
 
       if (!user) {
         router.push('/login?redirect=/pricing');
-        return;
-      }
-
-      if (isPresenceProduct()) {
-        const fanvuePlan = mapInternalPlanToFanvue(planId);
-        const checkoutUrl = fanvuePlan
-          ? await fetchFanvueBillingUrl({ kind: 'plan', plan: fanvuePlan })
-          : await fetchFanvueBillingUrl({ kind: 'listing' });
-        window.location.assign(checkoutUrl);
         return;
       }
 
@@ -1225,10 +1149,10 @@ export function PricingSection({
             )}
           >
             <h1 className={cn('font-bold uppercase tracking-tight', compact ? 'mb-3 text-3xl sm:text-4xl' : 'mb-2 text-4xl')}>
-              {staticHeaderCopy.title}
+              Pick Your Plan
             </h1>
             <p className={cn('max-w-5xl text-muted-foreground', compact ? 'text-base sm:text-lg' : 'text-xs sm:text-sm')}>
-              {staticHeaderCopy.description}
+              Simple affordable pricing. Credits never expire.
             </p>
           </div>
 
@@ -1241,7 +1165,7 @@ export function PricingSection({
               variant="default"
               className={cn(
                 '!mx-auto grid !h-auto min-h-10 w-full max-w-xl gap-0.5 rounded-4xl p-0.5',
-                isPresence ? 'grid-cols-2' : 'grid-cols-4',
+                'grid-cols-4',
                 'border border-border/65 bg-muted/95',
                 'shadow-[inset_0_2px_6px_rgba(0,0,0,0.10),inset_0_1px_2px_rgba(0,0,0,0.06),inset_0_-1px_1px_rgba(255,255,255,0.35)]',
                 'dark:border-border/45 dark:bg-muted/55',
@@ -1254,28 +1178,24 @@ export function PricingSection({
               >
                 Monthly
               </TabsTrigger>
-              {!isPresence ? (
-                <TabsTrigger
-                  value="yearly"
-                  className="flex min-h-8 w-full min-w-0 shrink-0 items-center justify-center rounded-2xl border border-transparent px-1.5 py-1.5 text-center text-xs font-medium text-muted-foreground transition-[color,box-shadow,border-color,background-color] hover:text-foreground data-active:border-border/80 data-active:bg-background data-active:text-foreground data-active:shadow-sm dark:data-active:border-border/60 dark:data-active:bg-card/90 sm:px-3 sm:text-sm"
-                >
-                  <span>Yearly</span>
-                </TabsTrigger>
-              ) : null}
+              <TabsTrigger
+                value="yearly"
+                className="flex min-h-8 w-full min-w-0 shrink-0 items-center justify-center rounded-2xl border border-transparent px-1.5 py-1.5 text-center text-xs font-medium text-muted-foreground transition-[color,box-shadow,border-color,background-color] hover:text-foreground data-active:border-border/80 data-active:bg-background data-active:text-foreground data-active:shadow-sm dark:data-active:border-border/60 dark:data-active:bg-card/90 sm:px-3 sm:text-sm"
+              >
+                <span>Yearly</span>
+              </TabsTrigger>
               <TabsTrigger
                 value="one-time"
                 className="flex min-h-8 w-full min-w-0 shrink-0 items-center justify-center rounded-2xl border border-transparent px-1.5 py-1.5 text-center text-xs font-medium text-muted-foreground transition-[color,box-shadow,border-color,background-color] hover:text-foreground data-active:border-border/80 data-active:bg-background data-active:text-foreground data-active:shadow-sm dark:data-active:border-border/60 dark:data-active:bg-card/90 sm:px-3 sm:text-sm"
               >
                 Credits
               </TabsTrigger>
-              {!isPresence ? (
-                <TabsTrigger
-                  value="enterprise"
-                  className="flex min-h-8 w-full min-w-0 shrink-0 items-center justify-center rounded-2xl border border-transparent px-1.5 py-1.5 text-center text-xs font-medium text-muted-foreground transition-[color,box-shadow,border-color,background-color] hover:text-foreground data-active:border-border/80 data-active:bg-background data-active:text-foreground data-active:shadow-sm dark:data-active:border-border/60 dark:data-active:bg-card/90 sm:px-3 sm:text-sm"
-                >
-                  Enterprise
-                </TabsTrigger>
-              ) : null}
+              <TabsTrigger
+                value="enterprise"
+                className="flex min-h-8 w-full min-w-0 shrink-0 items-center justify-center rounded-2xl border border-transparent px-1.5 py-1.5 text-center text-xs font-medium text-muted-foreground transition-[color,box-shadow,border-color,background-color] hover:text-foreground data-active:border-border/80 data-active:bg-background data-active:text-foreground data-active:shadow-sm dark:data-active:border-border/60 dark:data-active:bg-card/90 sm:px-3 sm:text-sm"
+              >
+                Enterprise
+              </TabsTrigger>
             </TabsList>
           </Tabs>
         </motion.div>
@@ -1322,7 +1242,7 @@ export function PricingSection({
                       className="rounded-full"
                       onClick={() => scrollCardIntoView(plusCardRef.current)}
                     >
-                      {isPresence ? 'Pro' : 'Plus'}
+                      Plus
                     </Button>
                     {/* Max jump-to button hidden for conversion test — re-enable to restore */}
                     {/* <Button
@@ -1357,20 +1277,13 @@ export function PricingSection({
                   const hasYearlyDiscount =
                     plan.interval === 'year' && listMonthly != null && annualMonthly < listMonthly;
                   const cta = planStateReady
-                    ? isPresence
-                      ? getFanvuePlanCtaState({
-                          planName: plan.name,
-                          activePlanUuid,
-                          activePlanName,
-                          isLoggedIn,
-                        })
-                      : getPlanCtaState({
-                          planName: plan.name,
-                          planInterval: plan.interval,
-                          planPriceId: plan.priceId,
-                          activePriceId,
-                          isLoggedIn,
-                        })
+                    ? getPlanCtaState({
+                        planName: plan.name,
+                        planInterval: plan.interval,
+                        planPriceId: plan.priceId,
+                        activePriceId,
+                        isLoggedIn,
+                      })
                     : null;
                   const isCurrentPlan = planStateReady && cta?.kind === 'current';
 
@@ -1514,7 +1427,7 @@ export function PricingSection({
                   );
                 })}
               </motion.div>
-              <PlanComparisonDetails proLabel={isPresence ? 'Pro' : 'Plus'} />
+              <PlanComparisonDetails proLabel="Plus" />
             </motion.div>
           ) : activePricingTab === 'one-time' ? (
             <motion.div

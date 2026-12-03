@@ -69,19 +69,17 @@ export const presenceLandingCopy = {
     ] as PresenceMonetizeTile[],
   },
   modelsBento: {
-    title: "Win the feed with one subscription",
+    title: "Create with leading AI models",
     description:
-      "The best image and video models for AI influencer content, always up to date, all in one plan.",
+      "Generate images and video for your AI influencer from one workspace.",
     primaryCtaLabel: "Start creating free",
     primaryCtaHref: "/login?mode=signup",
     secondaryCtaLabel: "See pricing",
     secondaryCtaHref: "/#pricing",
   },
   pricing: {
-    title: "Professional AI, priced for everyone",
-    description: "Start for free, upgrade when you're ready. Credits NEVER expire.",
-    monthlyFooter:
-      "Create consistently with credits that stay in your balance. Publish to Fanvue on every plan. Cancel anytime.",
+    title: "Buy credits as you go",
+    description: "Start free and top up with a one-time payment through Fanvue. Credits never expire.",
   },
   faq: {
     title: "Frequently asked questions",
@@ -104,7 +102,7 @@ export const presenceLandingCopy = {
       {
         question: "How do credits work?",
         answer:
-          "Every generation costs credits. Different models and output types use different amounts. Monthly credits from your plan stack over time if unused. You can also buy top-up credits when you need more.",
+          "Every generation uses credits. The cost depends on the model and output. Buy a credit pack whenever you need more and use your balance at your own pace.",
       },
       {
         question: "Can I use my creations commercially?",
@@ -118,7 +116,7 @@ export const presenceLandingCopy = {
       },
       {
         question: "Can I start free?",
-        answer: "Yes. Sign up and try the main flows. Plans and limits are on the pricing section below.",
+        answer: "Yes. Sign up for free and try creating before buying a credit pack.",
       },
     ] satisfies PresenceFaqItem[],
   },

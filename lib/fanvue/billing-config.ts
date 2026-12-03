@@ -1,8 +1,8 @@
-import type { FanvueCreditItemKey, FanvuePlanKey } from "@/lib/fanvue/app-store"
-import {
-  getFanvueCreditItemUuid,
-  getFanvuePlanUuid,
-} from "@/lib/fanvue/app-store"
+import { getFanvueAppUuid, getFanvuePlanUuid, type FanvuePlanKey } from "@/lib/fanvue/app-store"
+import { fanvueApiRequest } from "@/lib/fanvue/client"
+import { FANVUE_CREDIT_PACKS, type FanvueCreditPack } from "@/lib/fanvue/credit-packs"
+import { getValidFanvueAccessToken } from "@/lib/fanvue/token-service"
+import { createServiceRoleClient } from "@/lib/supabase/service-role"
 
 /** Monthly credit grants per Fanvue plan (Presence Studio). */
 export const FANVUE_MONTHLY_CREDITS: Record<FanvuePlanKey, number> = {
@@ -11,17 +11,42 @@ export const FANVUE_MONTHLY_CREDITS: Record<FanvuePlanKey, number> = {
   pro: 1000,
 }
 
-/** Fanvue App Store list prices in USD (must match Builder). */
-export const FANVUE_PLAN_PRICES_USD: Record<Exclude<FanvuePlanKey, "free">, number> = {
-  starter: 9,
-  pro: 39,
+function getFanvueCreditItemUuid(credits: FanvueCreditPack["credits"]): string | undefined {
+  return process.env[`FANVUE_ITEM_CREDITS_${credits}_UUID`]?.trim() ||
+    process.env[`NEXT_PUBLIC_FANVUE_ITEM_CREDITS_${credits}_UUID`]?.trim()
 }
 
-export const FANVUE_CREDIT_PACK_PRICES_USD: Record<FanvueCreditItemKey, number> = {
-  "200": 10,
-  "500": 25,
-  "1000": 50,
-  "2000": 99.99,
+type FanvueAppPricing = {
+  pricingPlans: Array<{
+    uuid: string
+    billingType: string
+    price: number
+    currencyCode: string
+    status: string
+    checkoutUrl: string | null
+  }>
+}
+
+export async function getFanvueCreditCheckoutUrl(pack: FanvueCreditPack): Promise<string | null> {
+  const itemUuid = getFanvueCreditItemUuid(pack.credits)
+  const appUuid = getFanvueAppUuid()
+  const connectionId = process.env.FANVUE_BILLING_CONNECTION_ID?.trim()
+  const userId = process.env.FANVUE_BILLING_USER_ID?.trim()
+  const supabase = createServiceRoleClient()
+  if (!itemUuid || !appUuid || !connectionId || !userId || !supabase) return null
+
+  const { accessToken } = await getValidFanvueAccessToken(supabase, { connectionId, userId })
+  const { pricingPlans } = await fanvueApiRequest<FanvueAppPricing>({
+    accessToken,
+    path: `/apps/${encodeURIComponent(appUuid)}/subscription-status`,
+  })
+  const item = pricingPlans.find((entry) => entry.uuid.toLowerCase() === itemUuid.toLowerCase())
+  if (item?.billingType !== "one_time" || item.status !== "active" || item.price !== pack.amountCents || item.currencyCode !== "USD") {
+    return null
+  }
+
+  const url = item.checkoutUrl
+  return url && /^https:\/\/www\.fanvue\.com\/checkout\/app_[\w-]+$/.test(url) ? url : null
 }
 
 export function resolveFanvuePlanKeyFromUuid(planUuid: string | null | undefined): FanvuePlanKey | null {
@@ -37,21 +62,6 @@ export function resolveFanvuePlanKeyFromUuid(planUuid: string | null | undefined
   return null
 }
 
-export function resolveFanvueCreditItemKeyFromUuid(
-  itemUuid: string | null | undefined
-): FanvueCreditItemKey | null {
-  if (!itemUuid) return null
-  const normalized = itemUuid.trim().toLowerCase()
-  const entries: FanvueCreditItemKey[] = ["200", "500", "1000", "2000"]
-  for (const key of entries) {
-    const envUuid = getFanvueCreditItemUuid(key)
-    if (envUuid && envUuid.toLowerCase() === normalized) {
-      return key
-    }
-  }
-  return null
-}
-
 export function creditsForFanvuePlanUuid(planUuid: string | null | undefined): number {
   const key = resolveFanvuePlanKeyFromUuid(planUuid)
   if (!key) return 0
@@ -59,9 +69,12 @@ export function creditsForFanvuePlanUuid(planUuid: string | null | undefined): n
 }
 
 export function creditsForFanvueItemUuid(itemUuid: string | null | undefined): number {
-  const key = resolveFanvueCreditItemKeyFromUuid(itemUuid)
-  if (!key) return 0
-  return Number(key)
+  if (!itemUuid?.trim()) return 0
+  const normalized = itemUuid.trim().toLowerCase()
+  return FANVUE_CREDIT_PACKS.find(({ credits }) =>
+    getFanvueCreditItemUuid(credits)?.toLowerCase() === normalized ||
+    process.env[`NEXT_PUBLIC_FANVUE_ITEM_CREDITS_${credits}_UUID`]?.trim().toLowerCase() === normalized
+  )?.credits ?? 0
 }
 
 export function fanvuePlanDisplayName(planKey: FanvuePlanKey): string {

@@ -19,21 +19,20 @@ export default async function SubscriptionPage() {
 
   if (isFanvueBillingProduct()) {
     const summary = await getFanvueBillingSummaryForUser(user.id);
-    let subscription: Subscription | null = null;
-
-    if (summary.hasSubscription) {
-      const { data } = await supabase
-        .from('subscriptions')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('billing_provider', 'fanvue')
-        .in('status', ['active', 'trialing'])
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      subscription = (data as Subscription | null) ?? null;
+    if (!summary.hasSubscription) {
+      redirect('/pricing');
     }
+
+    const { data } = await supabase
+      .from('subscriptions')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('billing_provider', 'fanvue')
+      .in('status', ['active', 'trialing'])
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const subscription = (data as Subscription | null) ?? null;
 
     return (
       <div className="min-h-screen bg-background py-12 px-4 sm:px-6 lg:px-8">
