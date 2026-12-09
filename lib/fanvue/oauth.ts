@@ -1,9 +1,6 @@
 import { createHash, randomBytes } from "crypto"
 
-import { FANVUE_AUTH_BASE_URL, FANVUE_OAUTH_SCOPES } from "@/lib/fanvue/config"
-
-export const FANVUE_OAUTH_STATE_COOKIE = "fanvue_oauth_state"
-export const FANVUE_OAUTH_VERIFIER_COOKIE = "fanvue_oauth_verifier"
+import { FANVUE_AUTH_BASE_URL, FANVUE_OAUTH_SCOPES, FANVUE_SIGN_IN_SCOPES } from "@/lib/fanvue/config"
 
 export type FanvueTokenResponse = {
   access_token?: string
@@ -30,12 +27,13 @@ export function buildFanvueAuthorizeUrl(params: {
   redirectUri: string
   state: string
   codeChallenge: string
+  signInOnly: boolean
 }): string {
   const search = new URLSearchParams({
     client_id: params.clientId,
     redirect_uri: params.redirectUri,
     response_type: "code",
-    scope: FANVUE_OAUTH_SCOPES,
+    scope: params.signInOnly ? FANVUE_SIGN_IN_SCOPES : FANVUE_OAUTH_SCOPES,
     state: params.state,
     code_challenge: params.codeChallenge,
     code_challenge_method: "S256",
@@ -73,7 +71,6 @@ export async function exchangeFanvueCodeForToken(params: {
     grant_type: "authorization_code",
     code: params.code,
     redirect_uri: params.redirectUri,
-    client_id: clientId,
     code_verifier: params.codeVerifier,
   })
 
@@ -98,7 +95,6 @@ export async function refreshFanvueAccessToken(refreshToken: string): Promise<Fa
   const body = new URLSearchParams({
     grant_type: "refresh_token",
     refresh_token: refreshToken,
-    client_id: clientId,
   })
 
   const response = await fetch(`${FANVUE_AUTH_BASE_URL}/oauth2/token`, {

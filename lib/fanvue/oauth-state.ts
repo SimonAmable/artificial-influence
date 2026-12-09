@@ -1,66 +1,75 @@
-import { createHmac, timingSafeEqual } from "crypto"
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
+import { NextResponse } from "next/server"
 
+import { resolveFanvueOAuthRedirectUri } from "@/lib/fanvue/config"
+import { buildFanvueAuthorizeUrl, generateFanvuePkcePair } from "@/lib/fanvue/oauth"
 import { parseSocialOAuthReturnPath } from "@/lib/social/oauth-return"
 
-const STATE_TTL_MS = 10 * 60 * 1000
+export const FANVUE_OAUTH_COOKIE = "fanvue_oauth_attempt"
+const MAX_AGE = 10 * 60
+const cookieOptions = { httpOnly: true, sameSite: "lax", path: "/" } as const
 
-export type FanvueOAuthStatePayload = {
-  verifier: string
-  userId: string
-  returnPath: "/content" | "/autopost" | "/onboarding"
-  exp: number
+type FanvueOAuthFlow =
+  | { kind: "login" }
+  | { kind: "connect"; userId: string; returnPath: NonNullable<ReturnType<typeof parseSocialOAuthReturnPath>> }
+
+type FanvueOAuthAttempt = FanvueOAuthFlow & { state: string; verifier: string; expiresAt: number }
+
+function signatureFor(body: string): Buffer | null {
+  const secret = process.env.FANVUE_OAUTH_CLIENT_SECRET?.trim()
+  return secret ? createHmac("sha256", secret).update(body).digest() : null
 }
 
-function getStateSecret(): string | null {
-  return process.env.FANVUE_OAUTH_CLIENT_SECRET?.trim() || null
+function setAttemptCookie(response: NextResponse, value: string, maxAge: number, secure: boolean) {
+  response.cookies.set(FANVUE_OAUTH_COOKIE, value, { ...cookieOptions, secure, maxAge })
 }
 
-export function createFanvueOAuthState(payload: {
-  verifier: string
-  userId: string
-  returnPath: FanvueOAuthStatePayload["returnPath"]
-}): string | null {
-  const secret = getStateSecret()
-  if (!secret) return null
+export function beginFanvueOAuth(requestUrl: URL, flow: FanvueOAuthFlow): NextResponse | null {
+  const clientId = process.env.FANVUE_OAUTH_CLIENT_ID?.trim()
+  if (!clientId) return null
 
-  const full: FanvueOAuthStatePayload = {
-    ...payload,
-    exp: Date.now() + STATE_TTL_MS,
-  }
-  const body = Buffer.from(JSON.stringify(full)).toString("base64url")
-  const signature = createHmac("sha256", secret).update(body).digest("base64url")
-  return `${body}.${signature}`
+  const redirectUri = resolveFanvueOAuthRedirectUri(requestUrl)
+  const { verifier, challenge } = generateFanvuePkcePair()
+  const state = randomBytes(32).toString("base64url")
+  const attempt: FanvueOAuthAttempt = { ...flow, state, verifier, expiresAt: Date.now() + MAX_AGE * 1000 }
+  const body = Buffer.from(JSON.stringify(attempt)).toString("base64url")
+  const signature = signatureFor(body)
+  if (!signature) return null
+
+  const response = NextResponse.redirect(buildFanvueAuthorizeUrl({
+    clientId,
+    redirectUri,
+    state,
+    codeChallenge: challenge,
+    signInOnly: flow.kind === "login",
+  }), 302)
+  setAttemptCookie(response, `${body}.${signature.toString("base64url")}`, MAX_AGE, redirectUri.startsWith("https:"))
+  response.headers.set("Cache-Control", "no-store")
+  return response
 }
 
-export function verifyFanvueOAuthState(state: string): FanvueOAuthStatePayload | null {
-  const secret = getStateSecret()
-  if (!secret) return null
+export function readFanvueOAuthAttempt(cookie: string | undefined): FanvueOAuthAttempt | null {
+  const [body, signature, extra] = cookie?.split(".") ?? []
+  if (!body || !signature || extra !== undefined) return null
 
-  const separator = state.lastIndexOf(".")
-  if (separator <= 0) return null
-
-  const body = state.slice(0, separator)
-  const signature = state.slice(separator + 1)
-  const expected = createHmac("sha256", secret).update(body).digest("base64url")
+  const expected = signatureFor(body)
+  const actual = Buffer.from(signature, "base64url")
+  if (!expected || actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null
 
   try {
-    const sigBuffer = Buffer.from(signature)
-    const expectedBuffer = Buffer.from(expected)
-    if (sigBuffer.length !== expectedBuffer.length || !timingSafeEqual(sigBuffer, expectedBuffer)) {
-      return null
-    }
+    const attempt = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as FanvueOAuthAttempt
+    if (typeof attempt.state !== "string" || typeof attempt.verifier !== "string") return null
+    if (typeof attempt.expiresAt !== "number" || attempt.expiresAt <= Date.now()) return null
+    if (attempt.kind === "login") return attempt
+    if (attempt.kind === "connect" && typeof attempt.userId === "string" && parseSocialOAuthReturnPath(attempt.returnPath)) return attempt
   } catch {
     return null
   }
+  return null
+}
 
-  try {
-    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as FanvueOAuthStatePayload
-    if (typeof payload.verifier !== "string" || !payload.verifier) return null
-    if (typeof payload.userId !== "string" || !payload.userId) return null
-    if (!parseSocialOAuthReturnPath(payload.returnPath)) return null
-    if (typeof payload.exp !== "number" || payload.exp < Date.now()) return null
-    return payload
-  } catch {
-    return null
-  }
+export function clearFanvueOAuthAttempt(response: NextResponse, redirectUri: string): NextResponse {
+  setAttemptCookie(response, "", 0, redirectUri.startsWith("https:"))
+  response.headers.set("Cache-Control", "no-store")
+  return response
 }

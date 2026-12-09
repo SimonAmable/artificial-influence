@@ -1,5 +1,6 @@
 import { fal } from "@fal-ai/client"
 import { getFalWebhookUrl } from "@/lib/server/fal-webhook-url"
+import { preserveProviderSafety } from "@/lib/server/minimal-moderation"
 import { aspectRatioToDimensions } from "@/lib/utils/model-parameters"
 
 export const OPENAI_GPT_IMAGE_2_CANONICAL_ID = "openai/gpt-image-2" as const
@@ -676,7 +677,7 @@ export async function submitFalImageQueue(
   configureFal()
   const webhookUrl = getFalWebhookUrl()
   const submitted = await fal.queue.submit(endpointId, {
-    input: input as never,
+    input: preserveProviderSafety({ ...input }) as never,
     ...(webhookUrl ? { webhookUrl } : {}),
   })
   const requestId = submitted.request_id

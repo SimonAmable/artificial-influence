@@ -49,7 +49,6 @@ export const presenceStudioProduct: ProductConfig = {
     "/pricing",
     "/mcp",
     "/guides",
-    "/free-tools/metadata-remover",
   ],
   defaultSignedInRoute: "/dashboard",
   assistantName: "Presence Agent",

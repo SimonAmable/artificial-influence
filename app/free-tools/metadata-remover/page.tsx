@@ -1,14 +1,17 @@
 import type { Metadata } from "next"
+import { notFound } from "next/navigation"
 
 import { MetadataRemoverTool } from "@/components/tools/metadata-remover"
 import { createClient } from "@/lib/supabase/server"
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = hasUnicanMediaTools ? {
   title: "Metadata Remover",
   description: "Strip metadata for free. Add SynthID scrub for Google AI images.",
-}
+} : {}
 
 export default async function MetadataRemoverPage() {
+  if (!hasUnicanMediaTools) notFound()
   const supabase = await createClient()
   const {
     data: { user },

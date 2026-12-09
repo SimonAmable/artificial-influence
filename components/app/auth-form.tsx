@@ -54,6 +54,7 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const fanvueStatus = currentProduct.id === "presence-studio" ? searchParams.get("fanvue") : null
   const supabase = createClient()
   const activeItem = showcaseItems[activeShowcase]
   const activeDurationMs =
@@ -247,6 +248,23 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
 
               {!showEmailForm && (
                 <div className="space-y-3">
+                  {currentProduct.id === "presence-studio" && (
+                    <>
+                      <Button asChild className="h-14 w-full justify-center rounded-xl text-base">
+                        <a href="/api/fanvue/sign-in">Sign in with Fanvue</a>
+                      </Button>
+                      {fanvueStatus && (
+                        <p role="alert" className="text-sm text-destructive">
+                          {fanvueStatus === "cancelled"
+                            ? "Fanvue sign-in was cancelled. You can try again."
+                            : "We couldn’t complete Fanvue sign-in. Try again or contact support."}
+                        </p>
+                      )}
+                      <p className="px-1 text-xs text-muted-foreground">
+                        Already have a workspace? Sign in as usual and connect Fanvue in Content to use Fanvue sign-in next time.
+                      </p>
+                    </>
+                  )}
                   <Button
                     type="button"
                     variant="outline"

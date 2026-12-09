@@ -3,12 +3,14 @@ import { NextRequest, NextResponse } from "next/server"
 import { SYNTH_ID_SCRUB_CREDITS_COST } from "@/lib/constants/metadata-remover"
 import { checkUserHasCredits, deductUserCredits } from "@/lib/credits"
 import { scrubSynthIdImage } from "@/lib/server/scrub-synth-id-image"
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 import { createClient } from "@/lib/supabase/server"
 import { authContextFailureResponse, requireSessionUser } from "@/lib/server/require-active-user"
 
 const USER_FACING_FAILURE = "SynthID scrub failed. Please try again."
 
 export async function POST(request: NextRequest) {
+  if (!hasUnicanMediaTools) return new NextResponse(null, { status: 404 })
   try {
     if (!process.env.REPLICATE_API_TOKEN) {
       console.error("[metadata-remover/scrub-synth-id] REPLICATE_API_TOKEN is not set")

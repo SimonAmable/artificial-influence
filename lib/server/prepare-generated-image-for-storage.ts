@@ -1,5 +1,6 @@
 import "server-only"
 
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 import { isNanoBananaFamilyModel } from "@/lib/server/nano-banana-family"
 import { scrubNanoBananaSynthId } from "@/lib/server/scrub-nano-banana-synth-id"
 import { stripImageMetadataServer } from "@/lib/server/strip-image-metadata"
@@ -59,7 +60,7 @@ export async function prepareGeneratedImageForStorage({
 }): Promise<{ buffer: Buffer; mimeType: string }> {
   const source = await resolveSourceImage({ buffer, mimeType, remoteUrl })
 
-  if (!autoStrip) {
+  if (!autoStrip || !hasUnicanMediaTools) {
     return {
       buffer: source.buffer,
       mimeType: source.mimeType,

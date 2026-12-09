@@ -1,8 +1,8 @@
 ---
 title: Terms of Use
 description: Terms governing your use of Presence Studio and related services.
-lastUpdated: July 23, 2026
-version: "2026-07-23"
+lastUpdated: December 8, 2026
+version: "2026-12-08"
 ---
 
 ## Agreement
@@ -19,13 +19,17 @@ You are responsible for safeguarding your credentials and for all activity that 
 
 ## Fanvue connection
 
-The Services may let you connect a Fanvue account through OAuth. By connecting Fanvue, you authorize us to access and use Fanvue on your behalf within the scopes you approve, including reading vault media and publishing posts you request. You are responsible for content you publish through Fanvue and for complying with Fanvue’s terms, community rules, and applicable law. You can disconnect Fanvue from account settings at any time.
+Sign in with Fanvue uses `openid` and `read:self` to identify you and open your Presence Studio account. Connecting Fanvue for vault and publishing features is a separate step. That connection uses `read:self` to identify the connected account, `read:media` to display vault media, `write:media` to upload media and manage vault folders, and `write:post` to publish or schedule posts you request. The connection uses `openid`, `offline_access`, and `offline` to support sign-in and token refresh, including scheduled work. See the [Privacy Policy](/privacy) for details.
+
+You are responsible for content you publish through Fanvue and for complying with Fanvue’s terms, community rules, and applicable law. You can disconnect publishing access in Content at any time.
 
 ## Acceptable Use
 
 You agree not to misuse the Services. This includes attempting to access non-public systems, interfere with other users, distribute malware, evade safeguards, or use the Services to violate law or third-party rights.
 
 You also agree not to use the Services to create, upload, publish, or distribute content that infringes intellectual property or privacy rights, depicts illegal sexual content or non-consensual intimate imagery, is used for fraud or harassment, or violates platform rules where you publish content.
+
+You must preserve AI watermarks and provenance labels when using the Services to prepare or publish content. Sexualized content involving minors and non-consensual use of someone’s likeness are prohibited. [Report content or request a takedown](/support/takedown) if you believe this policy or your rights have been violated. Reports are reviewed by our team. Content hosted on Fanvue is also subject to Fanvue’s reporting and moderation process.
 
 We may remove content, suspend features, or terminate access if we reasonably believe you violated these Terms or created legal, safety, or operational risk.
 
@@ -45,7 +49,7 @@ The Services integrate with third-party providers, including model providers, ho
 
 ## Paid Plans, Credits, and Billing
 
-If you purchase a paid plan or credits through the Fanvue App Store, you agree to pay all applicable fees, taxes, and charges under Fanvue’s checkout and billing terms. Unless required by law or stated otherwise, fees are non-refundable. We may change pricing, plan structure, credits, or feature availability prospectively.
+Presence Studio sells one-time credit packs through Fanvue. Each purchase is a single charge under Fanvue’s checkout and billing terms. The studio shows the credit cost before you run a generation. Unless required by law or stated otherwise, fees are non-refundable. We may change pricing, credit packs, or feature availability prospectively.
 
 ## Suspension and Termination
 
@@ -77,4 +81,4 @@ These Terms are governed by the laws of the State of Delaware, United States, ex
 
 ## Contact
 
-For questions about these Terms, email [support@synthetichumanlabs.com](mailto:support@synthetichumanlabs.com).
+For questions about these Terms, visit [Support](/support) or email [support@synthetichumanlabs.com](mailto:support@synthetichumanlabs.com).

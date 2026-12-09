@@ -2,21 +2,18 @@ export const FANVUE_AUTH_BASE_URL = process.env.FANVUE_AUTH_BASE_URL?.trim() || 
 export const FANVUE_API_BASE_URL = process.env.FANVUE_API_BASE_URL?.trim() || "https://api.fanvue.com"
 export const FANVUE_API_VERSION = process.env.FANVUE_API_VERSION?.trim() || "2025-06-26"
 
-const FANVUE_DEFAULT_SCOPES = ["openid", "offline_access"] as const
+export const FANVUE_PRODUCTION_ORIGIN = "https://www.artificialinfluence.tech"
+export const FANVUE_PRODUCTION_REDIRECT_URI = `${FANVUE_PRODUCTION_ORIGIN}/api/fanvue/callback`
 
-const FANVUE_APP_SCOPES = [
-  "read:creator",
-  "read:insights",
-  "read:media",
-  "read:post",
+export const FANVUE_APP_SCOPES = [
   "read:self",
-  "read:tracking_links",
-  "write:creator",
+  "read:media",
   "write:media",
   "write:post",
 ] as const
 
-export const FANVUE_OAUTH_SCOPES = [...FANVUE_DEFAULT_SCOPES, ...FANVUE_APP_SCOPES].join(" ")
+export const FANVUE_SIGN_IN_SCOPES = "openid read:self"
+export const FANVUE_OAUTH_SCOPES = ["openid", "offline_access", "offline", ...FANVUE_APP_SCOPES].join(" ")
 
 function readConfiguredFanvueRedirectUri(): string | undefined {
   const configured =
@@ -36,6 +33,7 @@ function readConfiguredFanvueRedirectUri(): string | undefined {
 }
 
 export function resolveFanvueOAuthRedirectUri(requestUrl: URL): string {
+  if (process.env.VERCEL_ENV === "production") return FANVUE_PRODUCTION_REDIRECT_URI
   const configured = readConfiguredFanvueRedirectUri()
   if (configured) {
     return configured

@@ -15,6 +15,7 @@ import {
 } from "@/lib/image/studio-tools"
 import { getStudioToolFalQualityParams, isStudioImageFallbackModel } from "@/lib/image/studio-tools/moderation-fallback"
 import type { MotionCopyActiveSwapMode } from "@/lib/motion-copy/swap-mode"
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 import type { ImageStudioToolDefinition } from "@/lib/image/studio-tools/types"
 
 export type MotionCopySwapResult = {
@@ -47,6 +48,7 @@ export async function runSwapForMotionCopy(input: {
   drivingVideo: ImageUpload
   onProgress?: (progress: MotionCopySwapProgress) => void
 }): Promise<MotionCopySwapResult> {
+  if (!hasUnicanMediaTools) throw new Error("Face Swap and Character Swap are unavailable in Presence Studio.")
   const studioTool = swapToolForMode(input.swapMode)
 
   const resolvedCharacter = await resolveAndStoreReferenceImage(input.characterImage)

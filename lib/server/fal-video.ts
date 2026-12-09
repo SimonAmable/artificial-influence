@@ -13,6 +13,7 @@ import {
   type FalKlingMotionControlEndpoint,
 } from "@/lib/motion-copy/face-lock"
 import { getFalWebhookUrl } from "@/lib/server/fal-webhook-url"
+import { preserveProviderSafety } from "@/lib/server/minimal-moderation"
 
 export const HAPPY_HORSE_CANONICAL_ID = "alibaba/happy-horse/v1.1" as const
 export const HAPPY_HORSE_LEGACY_ID = "alibaba/happy-horse" as const
@@ -818,7 +819,7 @@ export async function submitFalVideoQueue(
   configureFal()
   const webhookUrl = getFalWebhookUrl()
   const submitted = await fal.queue.submit(endpointId, {
-    input: input as never,
+    input: preserveProviderSafety({ ...input }) as never,
     ...(webhookUrl ? { webhookUrl } : {}),
   })
   const requestId = submitted.request_id
