@@ -13,6 +13,7 @@ import {
   processViralCloneJob,
 } from "@/lib/viral-cloner/worker"
 import { VIRAL_CLONER_IMPORT_CREDIT } from "@/lib/viral-cloner/constants"
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 import { createClient } from "@/lib/supabase/server"
 
 type CreateViralCloneBody = {
@@ -30,6 +31,8 @@ export const runtime = "nodejs"
 export const maxDuration = 300
 
 export async function POST(request: Request) {
+  if (!hasUnicanMediaTools) return new NextResponse(null, { status: 404 })
+
   try {
     const supabase = await createClient()
     const {

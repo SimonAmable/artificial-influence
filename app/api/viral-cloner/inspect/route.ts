@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 
 import { quoteViralCloneSelection } from "@/lib/viral-cloner/pricing"
 import { createViralInspectImport } from "@/lib/social-imports/service"
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 import { createClient } from "@/lib/supabase/server"
 
 type InspectBody = {
@@ -9,6 +10,8 @@ type InspectBody = {
 }
 
 export async function POST(request: Request) {
+  if (!hasUnicanMediaTools) return new NextResponse(null, { status: 404 })
+
   try {
     const supabase = await createClient()
     const {

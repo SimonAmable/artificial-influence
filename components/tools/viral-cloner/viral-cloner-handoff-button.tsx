@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation"
 import { LinkSimple } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 import { saveViralClonerHandoff } from "@/lib/viral-cloner/handoff"
 
 type ViralClonerHandoffButtonProps = {
@@ -18,6 +19,8 @@ export function ViralClonerHandoffButton({
   className,
 }: ViralClonerHandoffButtonProps) {
   const router = useRouter()
+  if (!hasUnicanMediaTools) return null
+
 
   return (
     <Button

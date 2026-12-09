@@ -4,6 +4,11 @@ import { HISTORY_SOURCES, HISTORY_TOOLS, HISTORY_TYPES } from "@/components/libr
 import type { GenerationType, HistorySource } from "@/components/library/history/types"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
+import { hasUnicanMediaTools, isIdentitySwapTool } from "@/lib/product/media-tools"
+
+const visibleHistoryTools = HISTORY_TOOLS.filter((tool) =>
+  hasUnicanMediaTools || (tool.value !== "viral_cloner" && !isIdentitySwapTool(tool.value)),
+)
 
 type HistoryFilterOptionsProps = {
   historyType: GenerationType
@@ -73,7 +78,7 @@ export function HistoryFilterOptions({
           Created with Tool
         </label>
         <div className="flex max-h-[160px] flex-wrap gap-1.5 overflow-y-auto pr-1">
-          {HISTORY_TOOLS.map((tool) => (
+          {visibleHistoryTools.map((tool) => (
             <Button
               key={tool.value}
               variant={historyTool === tool.value ? "default" : "outline"}

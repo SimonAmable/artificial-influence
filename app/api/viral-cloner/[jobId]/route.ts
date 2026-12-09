@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { waitUntil } from "@vercel/functions"
 
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 import { createClient } from "@/lib/supabase/server"
 import { processViralCloneJob } from "@/lib/viral-cloner/worker"
 
@@ -9,6 +10,8 @@ type RouteContext = {
 }
 
 export async function GET(_request: Request, context: RouteContext) {
+  if (!hasUnicanMediaTools) return new NextResponse(null, { status: 404 })
+
   try {
     const supabase = await createClient()
     const {
