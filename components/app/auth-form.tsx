@@ -101,7 +101,7 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
     return () => {
       window.clearTimeout(timeout)
     }
-  }, [activeDurationMs, activeItem.media.type, activeShowcase])
+  }, [activeDurationMs, activeItem.media.type, activeShowcase, showcaseItems.length])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -223,7 +223,7 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
   }
 
   return (
-    <main className="h-svh overflow-hidden bg-background pt-14 text-foreground">
+    <main className="min-h-svh overflow-x-hidden bg-background pt-14 text-foreground lg:h-svh">
       <div className="mx-auto grid h-full w-full max-w-[1800px] grid-cols-1 lg:grid-cols-2">
         <section className="flex items-center justify-center px-4 py-6 sm:px-6">
           <div className="flex w-full max-w-md flex-col">
@@ -251,7 +251,10 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
                   {currentProduct.id === "presence-studio" && (
                     <>
                       <Button asChild className="h-14 w-full justify-center rounded-xl text-base">
-                        <a href="/api/fanvue/sign-in">Sign in with Fanvue</a>
+                        <a href={nextPath === "/pricing" ? "/api/fanvue/sign-in?next=%2Fpricing" : "/api/fanvue/sign-in"}>
+                          <Image aria-hidden alt="" src="/brand_icons/fanvue_logo.png" width={22} height={22} className="rounded-sm" />
+                          Sign in with Fanvue
+                        </a>
                       </Button>
                       {fanvueStatus && (
                         <p role="alert" className="text-sm text-destructive">

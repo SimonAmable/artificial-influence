@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/pending-generations",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/fanvue-billing",
+      "schedule": "*/30 * * * *"
     }
   ]
 }

@@ -9,8 +9,12 @@ export const FANVUE_OAUTH_COOKIE = "fanvue_oauth_attempt"
 const MAX_AGE = 10 * 60
 const cookieOptions = { httpOnly: true, sameSite: "lax", path: "/" } as const
 
+export function getFanvueSignInReturnPath(value: unknown): "/dashboard" | "/pricing" {
+  return value === "/pricing" ? value : "/dashboard"
+}
+
 type FanvueOAuthFlow =
-  | { kind: "login" }
+  | { kind: "login"; returnPath?: ReturnType<typeof getFanvueSignInReturnPath> }
   | { kind: "connect"; userId: string; returnPath: NonNullable<ReturnType<typeof parseSocialOAuthReturnPath>> }
 
 type FanvueOAuthAttempt = FanvueOAuthFlow & { state: string; verifier: string; expiresAt: number }
@@ -60,7 +64,7 @@ export function readFanvueOAuthAttempt(cookie: string | undefined): FanvueOAuthA
     const attempt = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as FanvueOAuthAttempt
     if (typeof attempt.state !== "string" || typeof attempt.verifier !== "string") return null
     if (typeof attempt.expiresAt !== "number" || attempt.expiresAt <= Date.now()) return null
-    if (attempt.kind === "login") return attempt
+    if (attempt.kind === "login") return { ...attempt, returnPath: getFanvueSignInReturnPath(attempt.returnPath) }
     if (attempt.kind === "connect" && typeof attempt.userId === "string" && parseSocialOAuthReturnPath(attempt.returnPath)) return attempt
   } catch {
     return null

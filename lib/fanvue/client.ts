@@ -17,6 +17,7 @@ type FanvueRequestOptions = {
   method?: string
   path: string
   body?: unknown
+  cache?: RequestCache
   searchParams?: Record<string, string | number | undefined | null>
 }
 
@@ -63,6 +64,7 @@ async function fanvueApiFetch(options: FanvueRequestOptions): Promise<Response> 
       "X-Fanvue-API-Version": FANVUE_API_VERSION,
     },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    cache: options.cache,
   })
 }
 

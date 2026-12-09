@@ -27,26 +27,48 @@ type FanvueAppPricing = {
   }>
 }
 
-export async function getFanvueCreditCheckoutUrl(pack: FanvueCreditPack): Promise<string | null> {
-  const itemUuid = getFanvueCreditItemUuid(pack.credits)
-  const appUuid = getFanvueAppUuid()
+export async function getFanvueBillingOwnerToken(): Promise<string | null> {
   const connectionId = process.env.FANVUE_BILLING_CONNECTION_ID?.trim()
   const userId = process.env.FANVUE_BILLING_USER_ID?.trim()
   const supabase = createServiceRoleClient()
-  if (!itemUuid || !appUuid || !connectionId || !userId || !supabase) return null
+  if (!connectionId || !userId || !supabase) return null
 
   const { accessToken } = await getValidFanvueAccessToken(supabase, { connectionId, userId })
-  const { pricingPlans } = await fanvueApiRequest<FanvueAppPricing>({
+  return accessToken
+}
+
+export async function getFanvueCreditCatalog(): Promise<FanvueAppPricing | null> {
+  const appUuid = getFanvueAppUuid()
+  const accessToken = appUuid ? await getFanvueBillingOwnerToken() : null
+  if (!appUuid || !accessToken) return null
+
+  const catalog = await fanvueApiRequest<FanvueAppPricing>({
     accessToken,
     path: `/apps/${encodeURIComponent(appUuid)}/subscription-status`,
+    cache: "no-store",
   })
-  const item = pricingPlans.find((entry) => entry.uuid.toLowerCase() === itemUuid.toLowerCase())
-  if (item?.billingType !== "one_time" || item.status !== "active" || item.price !== pack.amountCents || item.currencyCode !== "USD") {
-    return null
-  }
+  return Array.isArray(catalog?.pricingPlans) ? catalog : null
+}
 
-  const url = item.checkoutUrl
-  return url && /^https:\/\/www\.fanvue\.com\/checkout\/app_[\w-]+$/.test(url) ? url : null
+export function getFanvueCreditPackAvailability(
+  pack: FanvueCreditPack,
+  catalog: FanvueAppPricing | null,
+) {
+  const itemUuid = getFanvueCreditItemUuid(pack.credits)?.toLowerCase()
+  const item = itemUuid ? catalog?.pricingPlans.find((entry) => entry.uuid?.toLowerCase() === itemUuid) : undefined
+  const matches = item?.billingType === "one_time" && item.price === pack.amountCents && item.currencyCode === "USD"
+  const url = matches && item.status === "active" ? item.checkoutUrl : null
+
+  return {
+    matches,
+    status: item?.status ?? "missing",
+    checkoutUrl: url && /^https:\/\/www\.fanvue\.com\/checkout\/app_[\w-]+$/.test(url) ? url : null,
+  }
+}
+
+export async function getFanvueCreditCheckoutUrl(pack: FanvueCreditPack): Promise<string | null> {
+  if (!getFanvueCreditItemUuid(pack.credits)) return null
+  return getFanvueCreditPackAvailability(pack, await getFanvueCreditCatalog()).checkoutUrl
 }
 
 export function resolveFanvuePlanKeyFromUuid(planUuid: string | null | undefined): FanvuePlanKey | null {
@@ -68,13 +90,13 @@ export function creditsForFanvuePlanUuid(planUuid: string | null | undefined): n
   return FANVUE_MONTHLY_CREDITS[key]
 }
 
-export function creditsForFanvueItemUuid(itemUuid: string | null | undefined): number {
-  if (!itemUuid?.trim()) return 0
+export function findFanvueCreditPackByItemUuid(itemUuid: string | null | undefined): FanvueCreditPack | undefined {
+  if (!itemUuid?.trim()) return undefined
   const normalized = itemUuid.trim().toLowerCase()
   return FANVUE_CREDIT_PACKS.find(({ credits }) =>
     getFanvueCreditItemUuid(credits)?.toLowerCase() === normalized ||
     process.env[`NEXT_PUBLIC_FANVUE_ITEM_CREDITS_${credits}_UUID`]?.trim().toLowerCase() === normalized
-  )?.credits ?? 0
+  )
 }
 
 export function fanvuePlanDisplayName(planKey: FanvuePlanKey): string {

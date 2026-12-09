@@ -101,6 +101,7 @@ export async function refreshFanvueAccessToken(refreshToken: string): Promise<Fa
     method: "POST",
     headers: fanvueTokenRequestHeaders(clientId, clientSecret),
     body,
+    signal: AbortSignal.timeout(8_000),
   })
 
   const json = (await response.json()) as FanvueTokenResponse & { error?: string; error_description?: string }

@@ -9,7 +9,7 @@ export function isFanvueUserId(value: string | undefined): value is string {
   return typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)
 }
 
-async function getBoundAccount(service: SupabaseClient, fanvueUserId: string): Promise<string | null> {
+export async function getBoundAccount(service: SupabaseClient, fanvueUserId: string): Promise<string | null> {
   const { data, error } = await service.from(LOGIN_ACCOUNTS).select("user_id").eq("fanvue_user_id", fanvueUserId).maybeSingle()
   if (error) throw new Error("Could not look up the Fanvue sign-in account.")
   return data?.user_id ?? null

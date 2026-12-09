@@ -46,7 +46,10 @@ export async function GET(request: Request) {
       }[reason]
       return finish(attempt.returnPath, { provider: "fanvue", error: message })
     }
-    return finish("/login", { fanvue: reason })
+    return finish("/login", {
+      fanvue: reason,
+      ...(attempt?.kind === "login" && attempt.returnPath === "/pricing" ? { next: "/pricing" } : {}),
+    })
   }
 
   if (!attempt || url.searchParams.get("state") !== attempt.state) return fail("retry")
@@ -58,7 +61,7 @@ export async function GET(request: Request) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (attempt.kind === "connect" && user?.id !== attempt.userId) return fail("retry")
-    if (attempt.kind === "login" && user) return finish("/dashboard")
+    if (attempt.kind === "login" && user) return finish(attempt.returnPath ?? "/dashboard")
 
     const service = createServiceRoleClient()
     if (!service) return fail("failed")
@@ -73,7 +76,7 @@ export async function GET(request: Request) {
     if (attempt.kind === "login") {
       await signInWithFanvueProfile(service, supabase, fanvueUserId, profile)
       const mcpReturn = cookieStore.get(MCP_OAUTH_RETURN_COOKIE)?.value
-      return finish(isSafeMcpOAuthReturnPath(mcpReturn) ? "/oauth/resume" : "/dashboard")
+      return finish(isSafeMcpOAuthReturnPath(mcpReturn) ? "/oauth/resume" : attempt.returnPath ?? "/dashboard")
     }
 
     const scopes = (token.scope ?? "").split(/[\s,]+/).filter(Boolean)
