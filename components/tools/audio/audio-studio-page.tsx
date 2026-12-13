@@ -1,4 +1,5 @@
 "use client"
+import { MediaModes } from "@/components/media-modes"
 
 import * as React from "react"
 import { useSearchParams } from "next/navigation"
@@ -1227,6 +1228,7 @@ export function AudioStudioPage() {
       </div>
 
       <div className="relative mx-auto flex min-h-screen w-full max-w-[1500px] flex-col px-4 pb-44 pt-[60px] sm:px-6 md:pb-40 lg:px-10">
+        <MediaModes kind="audio" />
         {!hasResults && !isHistoryLoading ? (
           <section className="relative z-10 mt-8 flex flex-1 flex-col items-center text-center">
             <p className="text-sm font-semibold uppercase tracking-[0.28em] text-muted-foreground">

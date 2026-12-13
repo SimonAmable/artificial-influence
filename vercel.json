@@ -1,5 +1,6 @@
 {
   "crons": [
+    { "path": "/api/media-modes", "schedule": "*/5 * * * *" },
     {
       "path": "/api/cron/autopost-queue",
       "schedule": "* * * * *"

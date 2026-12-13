@@ -1,4 +1,5 @@
 "use client"
+import { MediaModes } from "@/components/media-modes"
 
 import * as React from "react"
 import { Suspense } from "react"
@@ -1661,6 +1662,7 @@ function VideoPageContent() {
         "mx-auto overflow-hidden flex-1 min-h-0 flex flex-col",
         isRowLayout ? "w-full pt-0" : "max-w-7xl pt-0"
       )}>
+        <MediaModes kind="video" />
         <GeneratorLayout layoutMode={layoutMode} className="h-full flex-1 min-h-0">
           {isRowLayout ? (
             // Row layout: Full-screen grid fills entire screen excluding header
