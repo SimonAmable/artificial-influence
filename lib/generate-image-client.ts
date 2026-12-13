@@ -182,10 +182,16 @@ export async function generateImageAndWait(
 
   if (!response.ok) {
     const d = await readApiResponsePayload(response);
-    const fallback =
-      response.status === 413
-        ? 'Request is too large. Try using a smaller reference image or fewer references.'
-        : 'Failed to generate image';
+    const raw = [d.message, d.error].filter((value): value is string => typeof value === 'string').join(' ');
+    const payloadTooLarge =
+      response.status === 413 ||
+      /function_payload_too_large|request entity too large|payload too large/i.test(raw);
+    const fallback = payloadTooLarge
+      ? 'Request is too large. Try using a smaller reference image or fewer references.'
+      : 'Failed to generate image';
+    if (payloadTooLarge) {
+      throw makeApiError({ message: fallback }, fallback, response.status);
+    }
     throw makeApiError(d, fallback, response.status);
   }
 

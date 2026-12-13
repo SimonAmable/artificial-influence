@@ -110,7 +110,7 @@ export async function runSwapForMotionCopy(input: {
     const resolved = await resolveReferenceImageForGeneration(ref)
     if (resolved) resolvedRefs.push(resolved)
   }
-  appendImageReferencesToFormData(formData, resolvedRefs)
+  await appendImageReferencesToFormData(formData, resolvedRefs)
 
   input.onProgress?.({ phase: "swapping" })
   const result = await generateImageAndWait(formData)

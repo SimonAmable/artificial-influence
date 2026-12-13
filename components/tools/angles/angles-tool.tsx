@@ -93,7 +93,7 @@ export function AnglesTool() {
       if (selectedModel === "bytedance/seedream-5-lite") {
         formData.append("resolution", "2K")
       }
-      appendImageReferencesToFormData(formData, [referenceImage])
+      await appendImageReferencesToFormData(formData, [referenceImage])
 
       const result = await generateImageAndWait(formData)
       const nextUrl = result.image?.url ?? result.images?.[0]?.url

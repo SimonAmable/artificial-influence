@@ -1213,9 +1213,7 @@ function AIInfluencerPageContent() {
         formData.append("aspect_ratio", "1:1")
 
         if (creationMode === "merge") {
-          uploadedFiles.forEach(item => {
-            formData.append("referenceImages", item.file)
-          })
+          await appendImageReferencesToFormData(formData, uploadedFiles)
         }
 
         let acceptedGenerationId: string | null = null
@@ -1404,7 +1402,7 @@ function AIInfluencerPageContent() {
       const extraFromAssetChips: ImageUpload[] = chipImageUrls
         .filter((url) => !manualUrlSet.has(url))
         .map((url) => ({ url }))
-      appendImageReferencesToFormData(formData, [
+      await appendImageReferencesToFormData(formData, [
         ...referenceImagesForRequest,
         ...extraFromAssetChips,
       ])

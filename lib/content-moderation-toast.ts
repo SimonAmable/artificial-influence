@@ -34,6 +34,7 @@ function looksLikeTechnicalError(message: string): boolean {
   if (/environment variable/i.test(m)) return true
   if (/^\s*\{[\s\S]*"detail"[\s\S]*\}\s*$/.test(m)) return true
   if (/at\s+\S+\s+\([^)]+:\d+:\d+\)/.test(m)) return true
+  if (/function_payload_too_large|request entity too large|payload too large/i.test(m)) return true
   return false
 }
 

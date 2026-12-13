@@ -1,23 +1,21 @@
 import type { ImageUpload } from "@/components/shared/upload/photo-upload"
 import { absolutizeAssetUrl } from "@/lib/assets/absolutize-asset-url"
-import { isStoredReferenceImageUrl } from "@/lib/image/is-stored-reference-image-url"
+import { ensureStoredReferenceImage } from "@/lib/image/ensure-stored-reference-image"
 
-/** Append reference images to generate-image FormData without re-uploading stored URLs. */
-export function appendImageReferencesToFormData(
+/**
+ * Append reference images as stored URLs.
+ * Local files are uploaded first so the generate-image request stays small.
+ * Vercel rejects function bodies over ~4.5MB (FUNCTION_PAYLOAD_TOO_LARGE),
+ * which two phone photos already exceed.
+ */
+export async function appendImageReferencesToFormData(
   formData: FormData,
   images: ImageUpload[],
-): void {
-  for (const image of images) {
-    // Stored URLs must win over local File blobs so multi-MB photos never
-    // hit Vercel FUNCTION_PAYLOAD_TOO_LARGE. Blob/data preview URLs still
-    // fall through to the File path.
-    if (image.url && isStoredReferenceImageUrl(image.url)) {
-      formData.append("referenceImageUrls", absolutizeAssetUrl(image.url))
-      continue
-    }
+): Promise<void> {
+  const stored = await Promise.all(images.map((image) => ensureStoredReferenceImage(image)))
 
-    if (image.file) {
-      formData.append("referenceImages", image.file)
-    }
+  for (const image of stored) {
+    if (!image?.url) continue
+    formData.append("referenceImageUrls", absolutizeAssetUrl(image.url))
   }
 }

@@ -1607,7 +1607,7 @@ export function StudioBoardPage({ projectId }: StudioBoardPageProps) {
           if (value == null || value === "") continue
           formData.append(key, String(value))
         }
-        appendImageReferencesToFormData(formData, resolvedRefs)
+        await appendImageReferencesToFormData(formData, resolvedRefs)
         appendStudioBoardFieldsToFormData(formData, {
           studio_project_id: projectId,
           studio_x: placements[0]?.x ?? 0,
