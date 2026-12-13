@@ -27,7 +27,8 @@ export async function GET(request: Request) {
 
   if (
     !pendingAuthorizePath ||
-    !isSafeMcpOAuthReturnPath(pendingAuthorizePath)
+    !isSafeMcpOAuthReturnPath(pendingAuthorizePath) ||
+    !pendingAuthorizePath.startsWith("/oauth/authorize?")
   ) {
     return NextResponse.json(
       { error: "No pending MCP authorization request was found. Start the connector flow again." },

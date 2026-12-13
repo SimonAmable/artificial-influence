@@ -296,7 +296,7 @@ function legacyResolveCreditsPerSecond(
     case 'minimax/h3/image-to-video':
     case 'minimax/h3/reference-to-video': {
       if (resolution === '480p') return 5;
-      if (resolution === '768p') return 8;
+      if (!resolution || resolution === '768p' || resolution === '720p' || resolution === '768' || resolution === '720') return 8;
       if (resolution === '4k') return 16;
       return 13;
     }

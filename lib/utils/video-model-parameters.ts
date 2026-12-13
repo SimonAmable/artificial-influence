@@ -1,4 +1,4 @@
-import { getModelParameters, usesFalMultimodalVideoInputs } from "@/lib/constants/models";
+import { getModelParameters, isMinimaxH3ModelIdentifier, usesFalMultimodalVideoInputs } from "@/lib/constants/models";
 import type { ParameterDefinition } from "@/lib/types/models";
 
 /** Minimal shape for video model params (Model or ModelMetadata) */
@@ -122,7 +122,7 @@ export function buildVideoModelParameters(input: VideoParamsInput): ParameterDef
     return params.filter((p) => p.name !== "guidance_scale");
   }
 
-  if (input.identifier === "minimax/h3") {
+  if (isMinimaxH3ModelIdentifier(input.identifier)) {
     return params.filter(
       (param) => param.name !== "enable_safety_checker" && param.name !== "seed",
     );

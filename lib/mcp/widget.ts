@@ -21,14 +21,17 @@ const WIDGET_HTML = String.raw`
     <script>
       const app = document.getElementById("app");
       const pendingRequests = new Map();
-      const refreshDelays = [5000, 7000, 10000, 14000, 18000, 24000];
+      const refreshDelays = Array.from({ length: 40 }, (_, i) => Math.min(30000, 3000 + i * 2000));
       let nextId = 1;
       let refreshTimer = null;
       let refreshAttempt = 0;
       let currentGenerationId = null;
+      let currentOperationId = null;
+      let selectedIndex = 0;
+      let latestResult = {};
 
       function post(message) { window.parent.postMessage(message, "*"); }
-      function request(method, params, callback) { const id = nextId++; if (callback) pendingRequests.set(id, callback); post({ jsonrpc: "2.0", id, method, params }); return id; }
+      function request(method, params, callback) { const id = nextId++; if (callback) { const timer = setTimeout(() => { pendingRequests.delete(id); callback({ isError: true, content: [{ type: "text", text: "Refresh timed out. Try Refresh again." }] }); }, 30000); pendingRequests.set(id, result => { clearTimeout(timer); callback(result); }); } post({ jsonrpc: "2.0", id, method, params }); return id; }
       function notify(method, params) { post({ jsonrpc: "2.0", method, params }); }
       function text(value) { return value == null ? "" : String(value); }
       function object(value) { return value && typeof value === "object" && !Array.isArray(value) ? value : null; }
@@ -42,9 +45,10 @@ const WIDGET_HTML = String.raw`
       function isPending(status) { return ["pending", "queued", "processing", "starting", "in_progress"].includes(text(status).toLowerCase()); }
       function isFailed(status) { return ["failed", "cancelled", "canceled", "error"].includes(text(status).toLowerCase()); }
       function resetRefresh() { if (refreshTimer) clearTimeout(refreshTimer); refreshTimer = null; refreshAttempt = 0; }
-      function itemFrom(data) { const generation = object(data.generation); const raw = Array.isArray(data.items) && data.items[0] ? data.items[0] : generation || data; const item = object(raw) || {}; return { id: item.generationId || item.id || data.generationId, status: item.status || data.status || "pending", type: item.type || item.kind || data.type || "image", url: item.mediaUrl || item.url || item.downloadUrl || item.thumbnailUrl || data.url, pageUrl: item.pageUrl || item.openUrl || data.pageUrl || data.openUrl, model: item.model || data.model, prompt: item.prompt || data.prompt, error: item.error || data.error }; }
-      function open(url) { request("ui/open-link", { url }); }
-      function mimeFor(kind) { return kind === "video" ? "video/mp4" : kind === "audio" ? "audio/mpeg" : "image/png"; }
+      function itemFrom(data) { const generation = object(data.generation); const entries = data.items || data.characters || (Array.isArray(data.media) ? data.media : null); const raw = entries && entries[selectedIndex] ? entries[selectedIndex] : generation || object(data.media) || data.character || data; const item = object(raw) || {}; return { id: item.generationId || item.id || data.generationId, status: item.status || data.status || (item.url || item.previewUrl ? "completed" : "pending"), type: item.type || item.kind || data.type || "image", url: item.mediaUrl || item.previewUrl || item.url || item.downloadUrl || item.thumbnailUrl || data.url, pageUrl: item.pageUrl || item.openUrl || data.pageUrl || data.openUrl, model: item.model || data.model, prompt: item.prompt || item.title || data.prompt, error: item.error || data.error }; }
+      function safeUrl(value) { try { const url = new URL(value); return url.protocol === "https:" ? url.href : null; } catch { return null; } }
+      function open(url) { if (safeUrl(url)) request("ui/open-link", { url: safeUrl(url) }); }
+
       function pushModelContext(item) {
         if (!item.url || isPending(item.status) || isFailed(item.status)) return;
         const kind = titleFor(text(item.type));
@@ -55,17 +59,18 @@ const WIDGET_HTML = String.raw`
             type: "resource_link",
             uri: pageUrl,
             name: "Open in UniCan",
-            mimeType: mimeFor(kind),
+            mimeType: "text/html",
           });
         }
         request("ui/update-model-context", { content });
       }
 
       function scheduleRefresh() {
-        if (!currentGenerationId || refreshAttempt >= refreshDelays.length) return;
+        if ((!currentGenerationId && !currentOperationId) || refreshAttempt >= refreshDelays.length) return;
         const delay = refreshDelays[refreshAttempt++];
         refreshTimer = setTimeout(() => {
-          request("tools/call", { name: "get_generation", arguments: { generationId: currentGenerationId } }, (response) => {
+          request("tools/call", currentOperationId ? { name: "get_operation", arguments: { operationId: currentOperationId } } : { name: "get_generation", arguments: { generationId: currentGenerationId } }, (response) => {
+            if (response && response.isError) { const detail = document.createElement("p"); detail.textContent = response.content?.find(block => block.type === "text")?.text || "Could not refresh. Try again."; app.appendChild(detail); resize(); return; }
             const result = response && (response.structuredContent || response);
             if (result) render(result, true);
           });
@@ -73,9 +78,12 @@ const WIDGET_HTML = String.raw`
       }
 
       function render(result, isRefresh) {
-        if (!isRefresh) resetRefresh();
+        if (!isRefresh) { resetRefresh(); selectedIndex = 0; }
+        latestResult = result;
         const data = object(result) || {};
         const item = itemFrom(data);
+        currentOperationId = data.operationStatus === "running" ? data.operationId : null;
+        item.url = safeUrl(item.url); item.pageUrl = safeUrl(item.pageUrl);
         currentGenerationId = item.id ? text(item.id) : null;
         const kind = titleFor(text(item.type));
         const pending = isPending(item.status);
@@ -106,18 +114,22 @@ const WIDGET_HTML = String.raw`
             const openApp = document.createElement("button"); openApp.type = "button"; openApp.className = "action"; openApp.textContent = "Open in UniCan"; openApp.onclick = () => open(item.pageUrl); links.appendChild(openApp);
           }
           if (item.url && item.url !== item.pageUrl) {
-            const openMedia = document.createElement("button"); openMedia.type = "button"; openMedia.className = "action"; openMedia.textContent = "Open image"; openMedia.onclick = () => open(item.url); links.appendChild(openMedia);
+            const openMedia = document.createElement("button"); openMedia.type = "button"; openMedia.className = "action"; openMedia.textContent = "Open " + kind; openMedia.onclick = () => open(item.url); links.appendChild(openMedia);
           }
           body.appendChild(links);
         }
+        if (pending || currentOperationId) { const refresh = document.createElement("button"); refresh.className = "action"; refresh.textContent = "Refresh status"; refresh.onclick = () => { resetRefresh(); scheduleRefresh(); }; body.appendChild(refresh); }
+        if (item.error) { const detail = document.createElement("p"); detail.textContent = text(item.error); body.appendChild(detail); }
+        const entries = data.items || data.characters || (Array.isArray(data.media) ? data.media : []);
+        if (entries.length > 1) { const nav = document.createElement("div"); nav.className = "link-row"; entries.forEach((entry, index) => { const button = document.createElement("button"); button.className = "action"; button.textContent = text(entry.title || "Output " + (index + 1)); button.disabled = index === selectedIndex; button.onclick = () => { selectedIndex = index; if (refreshTimer) clearTimeout(refreshTimer); render(latestResult, true); }; nav.appendChild(button); }); body.appendChild(nav); }
         card.appendChild(body); app.replaceChildren(card); resize();
         if (!pending && !failed && item.url) pushModelContext(item);
-        if (pending) scheduleRefresh();
+        if (pending || currentOperationId) scheduleRefresh();
       }
 
       function applyHostContext(result) { const context = result && result.hostContext; const variables = context && context.styles && context.styles.variables; if (variables && typeof variables === "object") Object.entries(variables).forEach(([key, value]) => document.documentElement.style.setProperty(key, String(value))); if (context && context.theme) document.documentElement.style.colorScheme = context.theme; }
-      window.addEventListener("message", (event) => { const message = event.data; if (!message || message.jsonrpc !== "2.0") return; if (message.id && pendingRequests.has(message.id)) { const callback = pendingRequests.get(message.id); pendingRequests.delete(message.id); callback(message.result); return; } if (message.id === 1 && message.result) { applyHostContext(message.result); notify("ui/notifications/initialized", {}); resize(); } if (message.method === "ui/notifications/tool-result") { const params = message.params; const result = params && (params.structuredContent || params); render(result, false); } if (message.method === "ui/notifications/host-context-changed") applyHostContext({ hostContext: message.params }); }, { passive: true });
-      request("ui/initialize", { appInfo: { name: "unican-media-output", version: "1.3.0" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, protocolVersion: "2025-11-25" });
+      window.addEventListener("message", (event) => { if (event.source !== window.parent) return; const message = event.data; if (!message || message.jsonrpc !== "2.0") return; if (message.id && pendingRequests.has(message.id)) { const callback = pendingRequests.get(message.id); pendingRequests.delete(message.id); callback(message.error ? { isError: true, content: [{ type: "text", text: message.error.message }] } : message.result); return; } if (message.id === 1 && message.result && message.result.protocolVersion === "2026-01-26") { applyHostContext(message.result); notify("ui/notifications/initialized", {}); resize(); } if (message.method === "ui/notifications/tool-result") { const params = message.params; const result = params && (params.structuredContent || params); render(result, false); } if (message.method === "ui/notifications/host-context-changed") applyHostContext({ hostContext: message.params }); }, { passive: true });
+      request("ui/initialize", { appInfo: { name: "unican-media-output", version: "1.3.0" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, protocolVersion: "2026-01-26" });
     </script>
   </body>
 </html>

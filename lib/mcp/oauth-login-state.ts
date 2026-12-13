@@ -4,7 +4,7 @@ export function isMcpOAuthContinuationPath(path: string) {
   return (
     path === "/oauth/resume" ||
     path.startsWith("/oauth/resume?") ||
-    path.startsWith("/oauth/authorize")
+    (path === "/oauth/authorize" || path.startsWith("/oauth/authorize?"))
   )
 }
 

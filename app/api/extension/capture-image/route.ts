@@ -8,7 +8,7 @@ const MAX_REFERENCE_SIZE_BYTES = 10 * 1024 * 1024
 
 export async function POST(request: NextRequest) {
   try {
-    const { supabase, user, error: authError } = await getAuthenticatedRequestContext(request)
+    const { supabase, user, error: authError } = await getAuthenticatedRequestContext(request, ["assets:write"])
 
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })

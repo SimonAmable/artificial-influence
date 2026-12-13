@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server"
 
-import { requireMcpAuth, type McpScope } from "@/lib/mcp/auth"
+import { getMcpEndpointUrl, McpAuthError, requireMcpAuth, type McpScope } from "@/lib/mcp/auth"
 import { getUserBanError } from "@/lib/server/require-active-user"
 import { createClient } from "@/lib/supabase/server"
 import { createSupabaseBearerClient } from "@/lib/supabase/bearer"
@@ -19,7 +19,8 @@ export async function getAuthenticatedRequestContext(
     }
 
     try {
-      const mcpAuth = await requireMcpAuth(request.headers, mcpScopes)
+      if (!mcpScopes.length) throw new McpAuthError("This endpoint is not available to MCP connections", 403)
+      const mcpAuth = await requireMcpAuth(request.headers, mcpScopes, getMcpEndpointUrl(new URL(request.url)))
       const banError = await getUserBanError(serviceRole, mcpAuth.user.id)
       if (banError) {
         return {

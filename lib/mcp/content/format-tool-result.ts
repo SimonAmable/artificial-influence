@@ -29,7 +29,7 @@ export type FormattedMcpToolResult = {
 
 const PENDING_STATUSES = new Set(["pending", "queued", "processing", "starting", "in_progress"])
 
-export function formatMcpToolResult(toolName: string, result: unknown): FormattedMcpToolResult {
+function summarizeMcpToolResult(toolName: string, result: unknown): FormattedMcpToolResult {
   if (!result || typeof result !== "object") {
     return {
       content: [{ type: "text", text: `${toolName} completed.` }],
@@ -70,7 +70,7 @@ export function formatMcpToolResult(toolName: string, result: unknown): Formatte
           type: "resource_link",
           uri: previewUrl,
           name: title,
-          mimeType: "image/png",
+          mimeType: mimeTypeForUrl(previewUrl),
           annotations: { audience: ["assistant"], priority: 0.85 },
         })
       }
@@ -255,7 +255,7 @@ function extractMediaResourceLinks(value: JsonObject): McpResourceLinkContent[] 
         uri: pageUrl,
         name: "Open in UniCan",
         description: label,
-        mimeType: mimeTypeForKind(kind),
+        mimeType: pageUrl ? "text/html" : mimeTypeForUrl(mediaUrl),
         annotations: { audience: ["user"], priority: 0.95 },
       })
     } else if (mediaUrl) {
@@ -263,7 +263,7 @@ function extractMediaResourceLinks(value: JsonObject): McpResourceLinkContent[] 
         type: "resource_link",
         uri: mediaUrl,
         name: label,
-        mimeType: mimeTypeForKind(kind),
+        mimeType: mimeTypeForUrl(mediaUrl),
         annotations: { audience: ["user"], priority: 0.9 },
       })
     }
@@ -272,12 +272,11 @@ function extractMediaResourceLinks(value: JsonObject): McpResourceLinkContent[] 
   const directPageUrl = textValue(value.pageUrl) || textValue(value.openUrl)
   const directUrl = textValue(value.url)
   if (directPageUrl && !seen.has(directPageUrl)) {
-    const kind = textValue(value.type) || "media"
     links.push({
       type: "resource_link",
       uri: directPageUrl,
       name: "Open in UniCan",
-      mimeType: mimeTypeForKind(kind),
+      mimeType: "text/html",
       annotations: { audience: ["user"], priority: 0.95 },
     })
   } else if (directUrl && !seen.has(directUrl)) {
@@ -286,7 +285,7 @@ function extractMediaResourceLinks(value: JsonObject): McpResourceLinkContent[] 
       type: "resource_link",
       uri: directUrl,
       name: textValue(value.prompt) ? truncate(String(value.prompt), 120) : `Generated ${kind}`,
-      mimeType: mimeTypeForKind(kind),
+      mimeType: mimeTypeForUrl(directUrl),
       annotations: { audience: ["user"], priority: 0.9 },
     })
   }
@@ -380,12 +379,7 @@ function formatMediaSearch(media: unknown[]) {
   return `Matching UniCan media (${media.length}):\n${rows.join("\n")}`
 }
 
-function mimeTypeForKind(kind: string) {
-  if (kind === "video") return "video/mp4"
-  if (kind === "audio") return "audio/mpeg"
-  if (kind === "image") return "image/png"
-  return undefined
-}
+
 
 function truncate(value: string, maxLength: number) {
   if (value.length <= maxLength) return value
@@ -411,4 +405,20 @@ function valueText(value: unknown) {
   } catch {
     return null
   }
+}
+
+function mimeTypeForUrl(url: string | null) {
+  const extension = (url || "").split("?")[0].split(".").pop()?.toLowerCase()
+  return ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", webm: "video/webm", mp3: "audio/mpeg", wav: "audio/wav" } as Record<string, string>)[extension || ""]
+}
+
+export function formatMcpToolResult(toolName: string, result: unknown): FormattedMcpToolResult {
+  const formatted = summarizeMcpToolResult(toolName, result)
+  if (result && typeof result === "object") {
+    const data = { ...result as JsonObject }; delete data.preview
+    // Text-only clients must receive the same IDs, pagination and recovery guidance.
+    formatted.content.push({ type: "text", text: JSON.stringify(data), annotations: { audience: ["assistant"] } })
+    if (["failed", "error", "cancelled", "canceled", "indeterminate"].includes(String(data.status)) || data.success === false) formatted.isError = true
+  }
+  return formatted
 }

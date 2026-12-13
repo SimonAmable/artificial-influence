@@ -9,15 +9,11 @@ import { getUserBanError } from "@/lib/server/require-active-user"
 export const MCP_ACCESS_TOKEN_PREFIX = "unican_mcp_"
 export const MCP_REFRESH_TOKEN_PREFIX = "unican_mcp_refresh_"
 
-export const MCP_SCOPES = [
-  "account:read",
-  "models:read",
-  "assets:read",
-  "generations:read",
-  "generations:write",
-] as const
-
-export type McpScope = (typeof MCP_SCOPES)[number]
+import { downloadMcpMedia } from "./safe-download"
+import { validRedirectUri } from "./oauth-policy"
+import { MCP_SCOPES, type McpScope } from "./oauth-policy"
+export { MCP_SCOPES, normalizeScopes, verifyPkce } from "./oauth-policy"
+export type { McpScope } from "./oauth-policy"
 
 export type McpAuthContext = {
   tokenId: string
@@ -29,11 +25,13 @@ export type McpAuthContext = {
 
 export class McpAuthError extends Error {
   status: number
+  requiredScopes: McpScope[]
 
-  constructor(message: string, status = 401) {
+  constructor(message: string, status = 401, requiredScopes: McpScope[] = []) {
     super(message)
     this.name = "McpAuthError"
     this.status = status
+    this.requiredScopes = requiredScopes
   }
 }
 
@@ -57,17 +55,6 @@ export function randomToken(prefix: string) {
   return `${prefix}${randomBytes(32).toString("base64url")}`
 }
 
-export function normalizeScopes(rawScope: string | null | undefined): McpScope[] {
-  const requested = (rawScope || "")
-    .split(/\s+/)
-    .map((scope) => scope.trim())
-    .filter(Boolean)
-
-  const allowed = new Set<string>(MCP_SCOPES)
-  const scopes = requested.filter((scope): scope is McpScope => allowed.has(scope))
-  return scopes.length > 0 ? [...new Set(scopes)] : [...MCP_SCOPES]
-}
-
 export function hasScopes(auth: McpAuthContext, requiredScopes: McpScope[]) {
   const granted = new Set(auth.scopes)
   return requiredScopes.every((scope) => granted.has(scope))
@@ -76,6 +63,7 @@ export function hasScopes(auth: McpAuthContext, requiredScopes: McpScope[]) {
 export async function requireMcpAuth(
   headers: Headers,
   requiredScopes: McpScope[] = [],
+  expectedResource?: string,
 ): Promise<McpAuthContext> {
   const authorization = headers.get("authorization") || ""
   const match = authorization.match(/^Bearer\s+(.+)$/i)
@@ -93,7 +81,7 @@ export async function requireMcpAuth(
   const tokenHash = hashToken(rawToken)
   const { data: tokenRow, error } = await supabase
     .from("mcp_oauth_tokens")
-    .select("id, client_id, user_id, scopes, expires_at, revoked_at")
+    .select("id, client_id, user_id, scopes, expires_at, revoked_at, resource")
     .eq("access_token_hash", tokenHash)
     .maybeSingle()
 
@@ -101,11 +89,14 @@ export async function requireMcpAuth(
     throw new McpAuthError("Invalid MCP bearer token")
   }
 
+  const canonicalResource = expectedResource || (process.env.MCP_BASE_URL ? `${process.env.MCP_BASE_URL.replace(/\/$/, "")}/mcp` : null)
+  if (!tokenRow.resource || (canonicalResource && tokenRow.resource !== canonicalResource)) throw new McpAuthError("Reconnect UniCan to renew this connection")
+
   if (tokenRow.revoked_at) {
     throw new McpAuthError("MCP bearer token has been revoked")
   }
 
-  if (new Date(String(tokenRow.expires_at)).getTime() <= Date.now()) {
+  if (!Number.isFinite(Date.parse(String(tokenRow.expires_at))) || Date.parse(String(tokenRow.expires_at)) <= Date.now()) {
     throw new McpAuthError("MCP bearer token has expired")
   }
 
@@ -124,18 +115,19 @@ export async function requireMcpAuth(
   }
 
   if (!hasScopes(auth, requiredScopes)) {
-    throw new McpAuthError("MCP bearer token does not include the required scope", 403)
+    throw new McpAuthError("MCP bearer token does not include the required scope", 403, requiredScopes)
   }
 
   const { data: userResult } = await supabase.auth.admin.getUserById(auth.user.id)
-  auth.user.email = userResult.user?.email
+  if (!userResult.user) throw new McpAuthError("This account is no longer available")
+  auth.user.email = userResult.user.email
 
   const banError = await getUserBanError(supabase, auth.user.id)
   if (banError) {
     throw new McpAuthError(banError.message, 403)
   }
 
-  void supabase
+  await supabase
     .from("mcp_oauth_tokens")
     .update({ last_used_at: new Date().toISOString() })
     .eq("id", auth.tokenId)
@@ -153,12 +145,22 @@ export async function validateClientRedirect(clientId: string, redirectUri: stri
 }
 
 export async function getMcpClient(clientId: string) {
+  if (clientId.startsWith("https://")) {
+    try {
+      const url = new URL(clientId)
+      if (url.pathname === "/" || url.hash || url.username || url.password) return null
+      const metadata = JSON.parse((await downloadMcpMedia(clientId, 32_768, 3)).toString("utf8"))
+      const redirects = metadata.redirect_uris
+      if (metadata.client_id !== clientId || (metadata.token_endpoint_auth_method && metadata.token_endpoint_auth_method !== "none") || typeof metadata.client_name !== "string" || !Array.isArray(redirects) || !redirects.length || redirects.length > 10 || redirects.some(uri => typeof uri !== "string" || !validRedirectUri(uri, metadata.application_type))) return null
+      return { client_id: clientId, client_name: metadata.client_name.slice(0, 120), redirect_uris: redirects as string[], token_endpoint_auth_method: "none", client_secret_hash: null }
+    } catch { return null }
+  }
   const supabase = createServiceRoleClient()
   if (!supabase) return null
 
   const { data: client } = await supabase
     .from("mcp_oauth_clients")
-    .select("client_id, redirect_uris, token_endpoint_auth_method, client_secret_hash")
+    .select("client_id, client_name, redirect_uris, token_endpoint_auth_method, client_secret_hash")
     .eq("client_id", clientId)
     .maybeSingle()
 
@@ -172,19 +174,7 @@ export function verifyClientSecret(rawSecret: string, expectedHash: string | nul
   return actual.length === expected.length && timingSafeEqual(actual, expected)
 }
 
-export function verifyPkce(codeVerifier: string, codeChallenge: string | null, method: string | null) {
-  if (!codeChallenge) return true
-  if (!codeVerifier) return false
-
-  if ((method || "plain").toUpperCase() === "S256") {
-    const digest = createHash("sha256").update(codeVerifier).digest("base64url")
-    return digest === codeChallenge
-  }
-
-  return codeVerifier === codeChallenge
-}
-
-export function bearerChallenge(requestUrl: URL) {
+export function bearerChallenge(requestUrl: URL, requiredScopes: McpScope[] = []) {
   const metadataUrl = `${getMcpBaseUrl(requestUrl)}/.well-known/oauth-protected-resource`
-  return `Bearer resource_metadata="${metadataUrl}"`
+  return `Bearer resource_metadata="${metadataUrl}"${requiredScopes.length ? `, error="insufficient_scope", scope="${requiredScopes.join(" ")}"` : ""}`
 }

@@ -31,7 +31,7 @@ function parseOffset(rawOffset: string | null) {
 
 export async function GET(request: NextRequest) {
   try {
-    const { supabase, user, error: authError } = await getAuthenticatedRequestContext(request)
+    const { supabase, user, error: authError } = await getAuthenticatedRequestContext(request, ["assets:write"])
 
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 })

@@ -5,7 +5,7 @@ import { finalizeUploadedObject } from "@/lib/uploads/server"
 
 export async function POST(request: NextRequest) {
   try {
-    const { supabase, user, error: authError } = await getAuthenticatedRequestContext(request)
+    const { supabase, user, error: authError } = await getAuthenticatedRequestContext(request, ["assets:write"])
 
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })

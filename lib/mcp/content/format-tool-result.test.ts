@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 
-const { formatMcpToolResult } = await import(new URL("./format-tool-result.ts", import.meta.url).href)
+const { formatMcpToolResult } = await import("./format-tool-result")
 
 function runTest(name: string, fn: () => void) {
   try {
