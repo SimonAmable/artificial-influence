@@ -37,6 +37,8 @@ export function visible(field: Field, input: Inputs) {
   return true
 }
 export function validate(mode: Mode, raw: Inputs, uploadPrefix: string) {
+  if (Object.keys(raw).some((key) => !mode.fields.some((f) => f.key === key)))
+    throw new Error("Check the options for this mode.")
   const input: Inputs = {}
   for (const f of mode.fields) {
     if (!visible(f, raw)) continue

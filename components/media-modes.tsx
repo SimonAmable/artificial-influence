@@ -107,6 +107,58 @@ export function MediaModes({ kind }: { kind: "image" | "video" | "audio" }) {
   function update(key: string, value: unknown) {
     setInput((prev) => ({ ...prev, [key]: value }))
   }
+  async function addReferences(files: File[]) {
+    if (!files.length) return
+    const images = files.filter((file) => file.type.startsWith("image/"))
+    const videos = files.filter((file) => file.type.startsWith("video/"))
+    const audio = files.filter((file) => file.type.startsWith("audio/"))
+    const singleVideo = videos.length === 1 && files.length === 1
+    const target = available.find((candidate) => {
+      if (candidate.name !== mode.name) return false
+      if (kind === "image")
+        return singleVideo
+          ? candidate.mode === "video-to-image"
+          : images.length === files.length &&
+              ["edit", "edit-image", "image-to-image"].includes(candidate.mode)
+      if (images.length === 1 && files.length === 1)
+        return candidate.mode === "image-to-video"
+      if (singleVideo && mode.name.startsWith("HappyWan"))
+        return candidate.mode === "edit-video"
+      return candidate.mode === "reference-to-video"
+    })
+    if (
+      !target ||
+      images.length + videos.length + audio.length !== files.length
+    ) {
+      setError("Choose a compatible model or a different reference.")
+      return
+    }
+    const groups: [Field, File[]][] = []
+    for (const [type, items] of [
+      ["image", images],
+      ["video", videos],
+      ["audio", audio],
+    ] as const) {
+      if (!items.length) continue
+      const field = target.fields.find((f) =>
+        [
+          type + "_url",
+          type + "_urls",
+          "reference_" + type + "_urls",
+          "start_" + type + "_url",
+        ].includes(f.key),
+      )
+      if (!field || (field.type !== "array" && items.length > 1)) {
+        setError("These references can't be combined in this mode.")
+        return
+      }
+      groups.push([field, items])
+    }
+    select(target)
+    for (const [field, items] of groups) {
+      if (!(await upload(field, items))) break
+    }
+  }
   async function upload(field: Field, files: File[]) {
     setBusy("Uploading…")
     setError("")
@@ -130,6 +182,7 @@ export function MediaModes({ kind }: { kind: "image" | "video" | "audio" }) {
         urls.push(result.url)
       }
       update(field.key, field.type === "array" ? urls : urls[0])
+      return true
     } catch (e) {
       update(field.key, undefined)
       setError((e as Error).message)
@@ -182,7 +235,15 @@ export function MediaModes({ kind }: { kind: "image" | "video" | "audio" }) {
       >
         {label(k)}
         {f.required ? " *" : ""}
-        {isFile(f) ? (
+        {isFile(f) && input[k] != null ? (
+          <button
+            type="button"
+            className={control}
+            onClick={() => update(k, undefined)}
+          >
+            {Array.isArray(input[k]) ? input[k].length : 1} attached · Remove
+          </button>
+        ) : isFile(f) ? (
           <input
             className={control}
             type="file"
@@ -356,6 +417,27 @@ export function MediaModes({ kind }: { kind: "image" | "video" | "audio" }) {
                     ))}
                 </select>
               </label>
+              {kind !== "audio" && mode.mode.startsWith("text-to-") && (
+                <label className="col-span-full cursor-pointer rounded-xl border border-dashed p-3 text-center text-sm hover:bg-muted focus-within:ring-2">
+                  Add references and choose the mode automatically
+                  <input
+                    className="sr-only"
+                    type="file"
+                    multiple
+                    accept={
+                      kind === "video"
+                        ? "image/*,video/*,audio/*"
+                        : mode.name === "Nano Banana 3"
+                          ? "image/*,video/*"
+                          : "image/*"
+                    }
+                    onChange={(event) => {
+                      void addReferences(Array.from(event.target.files ?? []))
+                      event.target.value = ""
+                    }}
+                  />
+                </label>
+              )}
               {main.map(render)}
               {extra.length > 0 && (
                 <details className="col-span-full">
