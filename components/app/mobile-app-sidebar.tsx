@@ -67,7 +67,7 @@ const FLAT_NAV_ITEMS: FlatNavItem[] = [
   { path: "/assets?tab=history", label: "Assets",   icon: "folder",           badge: "new"  },
   { path: "/guides",        label: "Guides",        icon: "book-open-text",   badge: "new"  },
   { path: "/canvases",      label: "Canvas",        icon: "tree-structure"                  },
-  { path: "/free-tools/metadata-remover", label: "Metadata Remover", icon: "broom", products: ["presence-studio"] },
+  { path: "/free-tools/metadata-remover", label: "Metadata Remover", icon: "broom", products: ["unican"] },
   { path: "/free-tools",    label: "Free Tools",    icon: "toolbox", hiddenFor: ["presence-studio"] },
   { path: "/pricing",       label: "Pricing",       icon: "currency-dollar"                 },
 ]

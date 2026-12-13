@@ -3,6 +3,7 @@ import "server-only"
 import { fal } from "@fal-ai/client"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { checkUserHasCredits } from "@/lib/credits"
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 import {
   buildImagePricingParameters,
   resolveGenerationPricingQuote,
@@ -192,7 +193,7 @@ export async function generateStudioToolImageWithFallback(options: {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       const wrapped = error instanceof Error ? error : new Error(message)
-      if (!isModerationGenerationFailure(wrapped)) {
+      if (!hasUnicanMediaTools || !isModerationGenerationFailure(wrapped)) {
         throw wrapped
       }
       lastError = wrapped

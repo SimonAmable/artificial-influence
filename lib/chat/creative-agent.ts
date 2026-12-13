@@ -16,6 +16,7 @@ import {
   isXaiChatGatewayModel,
 } from "@/lib/ai/adapt-chat-gateway-tools"
 import { createAIGatewayProvider } from "@/lib/ai/gateway"
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 import type { AvailableChatImageReference } from "@/lib/chat/tools/image-reference-types"
 import type {
   AvailableChatAudioReference,
@@ -360,6 +361,9 @@ export function getCreativeAgentInstructions({
           preloadedModels,
         )
   const appendixParts = [baseAppendix]
+  if (!hasUnicanMediaTools) {
+    appendixParts.push("Presence Studio policy takes precedence over earlier tool examples. Face Swap, Character Swap and AI watermark or label removal are unavailable. Do not suggest or perform those operations through another tool. Never create sexualized content involving minors or non-consensual intimate content.")
+  }
 
   if (pinnedSkillsAppendix.length > 0) {
     appendixParts.push(pinnedSkillsAppendix)

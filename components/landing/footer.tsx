@@ -8,8 +8,6 @@ import { getFanvueAppStoreListingUrl } from "@/lib/fanvue/app-store"
 import { currentProduct } from "@/lib/product/current"
 import { cn } from "@/lib/utils"
 
-const SUPPORT_EMAIL = "support@synthetichumanlabs.com"
-
 function FooterLinkList({
   links,
   listClassName,
@@ -131,12 +129,12 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <a
-                  href={`mailto:${SUPPORT_EMAIL}`}
+                <Link
+                  href="/support"
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                   Support
-                </a>
+                </Link>
               </li>
               {fanvueListingUrl ? (
                 <li>

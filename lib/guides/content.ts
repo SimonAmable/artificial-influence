@@ -497,7 +497,7 @@ The best way to spend is to test several hooks cheaply, keep the strongest one, 
       },
       {
         title: "What spends credits",
-        body: `Image and video generations, Carousel Shots, upscale, SynthID scrub, and remove-background all deduct credits. Cost follows the selected model.
+        body: `Image and video generations, Carousel Shots, upscale, and remove-background all deduct credits. Cost follows the selected model.
 
 Direct Save for AI Influencer is free. Most free-tools (compressor and similar) do not spend credits.
 

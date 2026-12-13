@@ -2,10 +2,29 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { isFanvueBillingProduct } from "@/lib/billing/require-stripe-billing"
 import { getFanvueAppStoreListingUrl } from "@/lib/fanvue/app-store"
-import { getFanvueCreditCheckoutUrl } from "@/lib/fanvue/billing-config"
-import { findFanvueCreditPack } from "@/lib/fanvue/credit-packs"
+import { getFanvueCreditCatalog, getFanvueCreditCheckoutUrl, getFanvueCreditPackAvailability } from "@/lib/fanvue/billing-config"
+import { FANVUE_CREDIT_PACKS, findFanvueCreditPack } from "@/lib/fanvue/credit-packs"
 import { createFanvueCreditPurchaseReference } from "@/lib/fanvue/credit-purchase-reference"
 import { createClient } from "@/lib/supabase/server"
+
+export async function GET() {
+  if (!isFanvueBillingProduct()) return new NextResponse(null, { status: 404 })
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user || user.id !== process.env.FANVUE_BILLING_USER_ID?.trim()) {
+    return new NextResponse(null, { status: 404 })
+  }
+
+  const catalog = await getFanvueCreditCatalog().catch(() => null)
+  if (!catalog) return NextResponse.json({ error: "Fanvue pricing could not be read. Check the billing owner connection." }, { status: 503 })
+  const packs = FANVUE_CREDIT_PACKS.map((pack) => {
+    const { checkoutUrl, status, matches } = getFanvueCreditPackAvailability(pack, catalog)
+    return { ...pack, matches, status, checkoutAvailable: Boolean(checkoutUrl) }
+  })
+  return NextResponse.json({ packs, webhookConfigured: Boolean(process.env.FANVUE_WEBHOOK_SECRET?.trim()) }, {
+    headers: { "Cache-Control": "no-store" },
+  })
+}
 
 export async function POST(request: NextRequest) {
   if (!isFanvueBillingProduct()) {

@@ -60,7 +60,7 @@ export function CreditPackGrid({ className, redirectPath = '/pricing' }: CreditP
       } = await supabase.auth.getUser();
 
       if (!user) {
-        router.push(`/login?redirect=${encodeURIComponent(redirectPath)}`);
+        router.push(isPresence ? '/login?next=%2Fpricing' : `/login?redirect=${encodeURIComponent(redirectPath)}`);
         return;
       }
 

@@ -2,17 +2,17 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { MIN_CREDIT_PURCHASE_CENTS } from "@/lib/credit-packs"
 import { getFanvueAppUuid } from "@/lib/fanvue/app-store"
 import {
-  creditsForFanvueItemUuid,
   creditsForFanvuePlanUuid,
   fanvueExternalSubscriptionId,
   fanvuePlanDisplayName,
+  findFanvueCreditPackByItemUuid,
   resolveFanvuePlanKeyFromUuid,
 } from "@/lib/fanvue/billing-config"
 import { createServiceRoleClient } from "@/lib/supabase/service-role"
 import { readFanvueCreditPurchaseUserId } from "@/lib/fanvue/credit-purchase-reference"
+import { getBoundAccount, isFanvueUserId } from "@/lib/fanvue/sign-in"
 
 export type FanvueSubscriptionMe = {
   appUuid?: string
@@ -31,6 +31,7 @@ export type FanvuePaymentPayload = {
   status?: string
   billing_reason?: "one_time" | "subscription_initial" | "subscription_renewal"
   gross?: number
+  currency?: string
   client_reference_id?: string | null
   purchase_reference?: string
   item?: { uuid?: string | null }
@@ -291,19 +292,26 @@ export async function handleFanvuePaymentSucceeded(payload: FanvuePaymentPayload
       throw new Error(`Unexpected Fanvue payment resource for invoice ${payload.id}`)
     }
 
-    const credits = creditsForFanvueItemUuid(payload.item?.uuid)
-    if (!credits) {
+    const pack = findFanvueCreditPackByItemUuid(payload.item?.uuid)
+    if (!pack) {
       throw new Error(`Unconfigured Fanvue credit item for invoice ${payload.id}`)
     }
 
-    const userId = readFanvueCreditPurchaseUserId(payload.client_reference_id, credits, signingSecret)
     const amountCents = payload.gross
-    if (!userId || !payload.id || amountCents === undefined || !Number.isInteger(amountCents) || amountCents < MIN_CREDIT_PURCHASE_CENTS) {
+    if (!payload.id || payload.currency !== "USD" || amountCents === undefined || !Number.isInteger(amountCents) || amountCents < pack.amountCents) {
       console.warn("[fanvue/billing] one-time payment needs reconciliation", payload.id)
       return
     }
 
-    await fulfillFanvueCreditPack({ userId, credits, invoiceId: payload.id, amountCents })
+    const buyerId = payload.buyer?.uuid?.trim()
+    const signedUserId = readFanvueCreditPurchaseUserId(payload.client_reference_id, pack.credits, signingSecret)
+    const userId = signedUserId ?? (isFanvueUserId(buyerId) ? await getBoundAccount(getServiceClient(), buyerId) : null)
+    if (!userId) {
+      console.warn("[fanvue/billing] one-time payment could not be matched to a studio account", payload.id)
+      return
+    }
+
+    await fulfillFanvueCreditPack({ userId, credits: pack.credits, invoiceId: payload.id, amountCents })
     return
   }
 

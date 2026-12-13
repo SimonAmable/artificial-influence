@@ -12,6 +12,7 @@ import {
   characterSwapVisionHintsSchema,
 } from "@/lib/image/studio-tools/character-swap-analysis"
 import { validateExternalReferenceUrl } from "@/lib/server/external-reference-url"
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 import { createClient } from "@/lib/supabase/server"
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
@@ -87,6 +88,7 @@ async function resolveImagePart(
 }
 
 export async function POST(request: NextRequest) {
+  if (!hasUnicanMediaTools) return new NextResponse(null, { status: 404 })
   try {
     if (!hasAIGatewayCredentials()) {
       return NextResponse.json({ error: AI_GATEWAY_CONFIG_ERROR }, { status: 500 })

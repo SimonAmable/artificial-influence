@@ -54,6 +54,7 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const fanvueStatus = currentProduct.id === "presence-studio" ? searchParams.get("fanvue") : null
   const supabase = createClient()
   const activeItem = showcaseItems[activeShowcase]
   const activeDurationMs =
@@ -100,7 +101,7 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
     return () => {
       window.clearTimeout(timeout)
     }
-  }, [activeDurationMs, activeItem.media.type, activeShowcase])
+  }, [activeDurationMs, activeItem.media.type, activeShowcase, showcaseItems.length])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -222,7 +223,7 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
   }
 
   return (
-    <main className="h-svh overflow-hidden bg-background pt-14 text-foreground">
+    <main className="min-h-svh overflow-x-hidden bg-background pt-14 text-foreground lg:h-svh">
       <div className="mx-auto grid h-full w-full max-w-[1800px] grid-cols-1 lg:grid-cols-2">
         <section className="flex items-center justify-center px-4 py-6 sm:px-6">
           <div className="flex w-full max-w-md flex-col">
@@ -247,6 +248,26 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
 
               {!showEmailForm && (
                 <div className="space-y-3">
+                  {currentProduct.id === "presence-studio" && (
+                    <>
+                      <Button asChild className="h-14 w-full justify-center rounded-xl text-base">
+                        <a href={nextPath === "/pricing" ? "/api/fanvue/sign-in?next=%2Fpricing" : "/api/fanvue/sign-in"}>
+                          <Image aria-hidden alt="" src="/brand_icons/fanvue_logo.png" width={22} height={22} className="rounded-sm" />
+                          Sign in with Fanvue
+                        </a>
+                      </Button>
+                      {fanvueStatus && (
+                        <p role="alert" className="text-sm text-destructive">
+                          {fanvueStatus === "cancelled"
+                            ? "Fanvue sign-in was cancelled. You can try again."
+                            : "We couldn’t complete Fanvue sign-in. Try again or contact support."}
+                        </p>
+                      )}
+                      <p className="px-1 text-xs text-muted-foreground">
+                        Already have a workspace? Sign in as usual and connect Fanvue in Content to use Fanvue sign-in next time.
+                      </p>
+                    </>
+                  )}
                   <Button
                     type="button"
                     variant="outline"

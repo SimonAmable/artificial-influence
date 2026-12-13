@@ -12,6 +12,7 @@ import { ProfileLogoutButton } from "@/components/profile/profile-logout-button"
 import { RestartOnboardingButton } from "@/components/profile/restart-onboarding-button"
 import { TelegramAlertsSettings } from "@/components/profile/telegram-alerts-settings"
 import { AutoStripImageMetadataSwitch } from "@/components/settings/auto-strip-image-metadata-switch"
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 import { LayoutModeToggleGroup } from "@/components/settings/layout-mode-toggle-group"
 import { ThemeToggleGroup } from "@/components/settings/theme-toggle-group"
 import { LayoutMode } from "@/components/shared/layout/layout-toggle"
@@ -231,10 +232,12 @@ export function ProfileSettingsPanel({
               aria-label="Enhance prompts by default"
             />
           </label>
-          <AutoStripImageMetadataSwitch
-            enabled={autoStripImageMetadata}
-            onEnabledChange={onAutoStripImageMetadataChange}
-          />
+          {hasUnicanMediaTools && (
+            <AutoStripImageMetadataSwitch
+              enabled={autoStripImageMetadata}
+              onEnabledChange={onAutoStripImageMetadataChange}
+            />
+          )}
         </div>
       </div>
 

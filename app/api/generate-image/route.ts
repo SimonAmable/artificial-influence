@@ -38,6 +38,7 @@ import {
 } from '@/lib/server/replicate-gpt-image';
 import { applyMinimalReplicateImageModeration } from '@/lib/server/minimal-moderation';
 import { getAutoStripImageMetadata } from '@/lib/server/auto-strip-image-metadata';
+import { hasUnicanMediaTools, isIdentitySwapTool } from '@/lib/product/media-tools';
 import { uploadPreparedGeneratedImage } from '@/lib/server/store-generated-image';
 import { isContentModerationMessage } from '@/lib/generate-image-client';
 import {
@@ -203,6 +204,9 @@ export async function POST(request: NextRequest) {
     const width = widthForm ? parseInt(widthForm as string) : null;
     const height = heightForm ? parseInt(heightForm as string) : null;
     const tool = formData.get('tool') as string | null;
+    if (!hasUnicanMediaTools && (isIdentitySwapTool(tool) || isIdentitySwapTool(modelIdentifier))) {
+      return NextResponse.json({ error: 'Face Swap and Character Swap are unavailable in Presence Studio.' }, { status: 404 });
+    }
     const requestedCharacterAssetId = formData.get('characterAssetId') as string | null;
     const sourceGenerationId = formData.get('sourceGenerationId') as string | null;
     const studioBoardFields = parseStudioBoardFieldsFromFormData(formData);

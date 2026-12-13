@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { waitUntil } from "@vercel/functions"
 
 import { retryViralCloneItem } from "@/lib/viral-cloner/retry"
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 import { createClient } from "@/lib/supabase/server"
 
 export const runtime = "nodejs"
@@ -12,6 +13,8 @@ type RouteContext = {
 }
 
 export async function POST(_request: Request, context: RouteContext) {
+  if (!hasUnicanMediaTools) return new NextResponse(null, { status: 404 })
+
   try {
     const supabase = await createClient()
     const {

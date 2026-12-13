@@ -47,12 +47,14 @@ import {
 } from "@/lib/generate-image-client"
 import { showCreditsUpsellToast } from "@/lib/pricing-upsell"
 import { usePersistedSwapPreviewSlots } from "@/hooks/use-persisted-swap-preview-slots"
+import { hasUnicanMediaTools } from "@/lib/product/media-tools"
 import {
   resolveSwapPreviewImageUpload,
   resolveSwapPreviewVideoUpload,
 } from "@/lib/motion-copy/swap-preview-storage"
 
 const MOTION_COPY_MODEL = "kwaivgi/kling-v3-motion-control" as const
+const NO_SWAP_PREVIEWS = [] as const
 
 function createClientRequestId() {
   return `mc-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
@@ -80,11 +82,12 @@ export default function MotionCopyPage() {
     Array<{ clientRequestId: string; startedAt: string }>
   >([])
   const {
-    slots: swapPreviewSlots,
+    slots: savedSwapPreviewSlots,
     setSlots: setSwapPreviewSlots,
     removeSlot: removeSwapSlot,
     updateSlot: updateSwapSlot,
   } = usePersistedSwapPreviewSlots("motion-copy")
+  const swapPreviewSlots = hasUnicanMediaTools ? savedSwapPreviewSlots : NO_SWAP_PREVIEWS
   const [isBusy, setIsBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
@@ -531,12 +534,14 @@ export default function MotionCopyPage() {
 
   const controlsRow = (
     <div className="flex flex-row items-center gap-3 flex-wrap w-full">
-      <MotionCopySwapModeControl
-        value={swapMode}
-        onValueChange={setSwapMode}
-        disabled={isBusy}
-        estimatedSwapCredits={estimatedSwapCredits}
-      />
+      {hasUnicanMediaTools && (
+        <MotionCopySwapModeControl
+          value={swapMode}
+          onValueChange={setSwapMode}
+          disabled={isBusy}
+          estimatedSwapCredits={estimatedSwapCredits}
+        />
+      )}
       <div className="flex items-center gap-2 px-1">
         <Label htmlFor="character-orientation" className="text-xs text-muted-foreground shrink-0">
           Character orientation
