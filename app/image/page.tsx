@@ -1,5 +1,6 @@
 "use client"
-import { MediaModes } from "@/components/media-modes"
+import { useStudioMode } from "@/components/media-modes"
+import { withStudioModels } from "@/lib/studio-modes"
 
 import * as React from "react"
 import { flushSync } from "react-dom"
@@ -270,9 +271,14 @@ function ImagePageContent() {
   const isGenerating = pendingRequests.length > 0
   const hasInitializedTabRef = React.useRef(false)
 
-  const { models: effectiveImageModels, isLoading: modelsLoading } = useEffectiveImageModels()
+  const { models: imageCatalog, isLoading: modelsLoading } = useEffectiveImageModels()
+  const effectiveImageModels = React.useMemo(() => withStudioModels(imageCatalog,"image"),[imageCatalog])
   
   const [selectedModel, setSelectedModel] = React.useState<string>("")
+  const studio = useStudioMode(selectedModel, prompt, {
+    images: [...(referenceImages.length ? referenceImages : referenceImage ? [referenceImage] : []),
+      ...getImageAssetUrlsFromRefChips(attachedCommandRefs).map(url=>({url}))]
+  })
   const [selectedAspectRatio, setSelectedAspectRatio] = React.useState<string>("match_input_image")
   const [selectedNumImages, setSelectedNumImages] = React.useState<number>(1)
   const [selectedModelParameters, setSelectedModelParameters] = React.useState<ModelInputValues>({})
@@ -782,7 +788,7 @@ function ImagePageContent() {
       tool: capturedTool,
       aspectRatio: capturedAspectRatio,
       referenceImageUrls: capturedRefUrls,
-      numImages: studioToolPayload ? studioToolPayload.numImages : Math.max(1, selectedNumImages),
+      numImages: studio?.count ?? (studioToolPayload ? studioToolPayload.numImages : Math.max(1, selectedNumImages)),
     }
     const capturedModelParameters = { ...selectedModelParameters }
 
@@ -912,6 +918,14 @@ function ImagePageContent() {
 
     try {
 
+      if (studio) {
+        const job = await studio.generate(capturedPrompt, {images:[...referenceImagesForRequest,...chipImageUrls.filter(url=>!manualRefUrls.includes(url)).map(url=>({url}))]})
+        setPendingRequests(current=>removeSlotByClientId(current,clientRequestId))
+        markCompleted((job.outputs??[]).map(output=>output.id))
+        void refreshGenerationTasks()
+        await fetchImageHistory(Math.max(20,job.outputs?.length??0), {silent:true,replace:false})
+        return
+      }
       // Create FormData for the request
       const formData = new FormData()
       const characterAssetId = searchParams.get("characterAssetId")
@@ -1140,14 +1154,16 @@ function ImagePageContent() {
           imageModels={effectiveImageModels}
           selectedAspectRatio={selectedAspectRatio}
           onAspectRatioChange={setSelectedAspectRatio}
-          showAspectRatioSelector={true}
+          showAspectRatioSelector={!studio}
+          creditOverride={studio?.credits}
+          hideEnhancePrompt={!!studio}
           selectedNumImages={selectedNumImages}
           onNumImagesChange={setSelectedNumImages}
-          showNumImagesSelector={true}
+          showNumImagesSelector={!studio}
           modelParameters={selectedModelParameters}
           onModelParametersChange={setSelectedModelParameters}
           allowedAssetTypes={["image"]}
-          customControlsEnd={
+          customControlsEnd={studio?.controls ?? (
             <>
               <ViralClonerHandoffButton
                 characterPreviewUrl={referenceImage?.url ?? referenceImages[0]?.url}
@@ -1156,7 +1172,7 @@ function ImagePageContent() {
                 <QwenLoraControl loras={qwenLoras} onLorasChange={setQwenLoras} />
               ) : null}
             </>
-          }
+          )}
         />
       )
     }
@@ -1182,6 +1198,7 @@ function ImagePageContent() {
     )
   }, [
     activeGenerationSlotCount,
+    studio,
     effectiveImageModels,
     enhancePrompt,
     handleGenerate,
@@ -1761,7 +1778,6 @@ function ImagePageContent() {
         "mx-auto overflow-hidden flex-1 min-h-0 flex flex-col",
         isRowLayout ? "w-full pt-0" : "max-w-7xl pt-0"
       )}>
-        <MediaModes kind="image" />
         <GeneratorLayout layoutMode={layoutMode} className="h-full flex-1 min-h-0">
           {isRowLayout ? (
             // Row layout: Full-screen grid fills entire screen excluding header with left history column

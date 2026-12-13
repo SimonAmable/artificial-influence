@@ -148,6 +148,7 @@ interface InfluencerInputBoxProps {
   hideEnhancePrompt?: boolean
   /** Hide the default + reference upload menu */
   hideAddReferenceButton?: boolean
+  creditOverride?: number
   isReadyOverride?: boolean
   /** Replace default upload menu items inside the + dropdown */
   uploadMenuItems?: React.ReactNode
@@ -215,6 +216,7 @@ export function InfluencerInputBox({
   showGenerateInBottomRow = false,
   hideEnhancePrompt = false,
   hideAddReferenceButton = false,
+  creditOverride,
   isReadyOverride,
   uploadMenuItems,
   referenceImageActionLabel,
@@ -655,7 +657,7 @@ export function InfluencerInputBox({
       allowConcurrent={allowConcurrent}
       generatingSpinnerOnly={generatingSpinnerOnly}
       onGenerate={generateFromCurrentInput}
-      creditCost={estimatedCredits ?? "-"}
+      creditCost={creditOverride ?? estimatedCredits ?? "-"}
       activeSlotCount={activeGenerationSlotCount}
     />
   )

@@ -1,5 +1,6 @@
 "use client"
-import { MediaModes } from "@/components/media-modes"
+import { useStudioMode } from "@/components/media-modes"
+import { withStudioModels } from "@/lib/studio-modes"
 
 import * as React from "react"
 import { Suspense } from "react"
@@ -182,7 +183,8 @@ function VideoPageContent() {
   
   const { layoutMode } = layoutModeContext
 
-  const { models: videoModels, isLoading: modelsLoading } = useEffectiveVideoModels()
+  const { models: videoCatalog, isLoading: modelsLoading } = useEffectiveVideoModels()
+  const videoModels = React.useMemo(()=>withStudioModels(videoCatalog,"video"),[videoCatalog])
 
   // State management
   const [selectedModel, setSelectedModel] = React.useState<Model | null>(null)
@@ -251,6 +253,12 @@ function VideoPageContent() {
   const [isHistoryLoading, setIsHistoryLoading] = React.useState(false)
   const [, setHistoryError] = React.useState<string | null>(null)
   const [attachedCommandRefs, setAttachedCommandRefs] = React.useState<AttachedRef[]>([])
+  const chipFiles = (kind:string) => attachedCommandRefs.filter(r=>r.category==="asset"&&r.assetType===kind&&r.assetUrl).map(r=>({url:r.assetUrl}))
+  const studio = useStudioMode(selectedModel?.identifier, prompt, {
+    images:[...(inputImage?[inputImage]:[]), ...referenceImages, ...chipFiles("image")],
+    videos:[...(inputVideo?[inputVideo]:[]), ...chipFiles("video")],
+    audio:[...(inputAudio?[inputAudio]:[]), ...chipFiles("audio")],end:lastFrameImage,
+  })
   const [createAssetDialogOpen, setCreateAssetDialogOpen] = React.useState(false)
   const [selectedVideoForAsset, setSelectedVideoForAsset] = React.useState<{ url: string; index: number } | null>(
     null,
@@ -886,7 +894,7 @@ function VideoPageContent() {
     const falMultimodalReferenceMode =
       isFalMultimodalVideo && (referenceImages.length > 0 || chipSlots.omniStyleImageChipUrls.length > 0)
 
-    const refErr = validateVideoAttachedRefs(attachedCommandRefs, selectedModel)
+    const refErr = studio ? null : validateVideoAttachedRefs(attachedCommandRefs, selectedModel)
     if (refErr) {
       setError(refErr)
       return
@@ -975,6 +983,7 @@ function VideoPageContent() {
       }
     } else if (!mergedPrompt.trim()) {
       const allowNoPrompt =
+        (studio && !studio.needsText) ||
         ((isKlingV3 || isKlingV3Omni) &&
           ((multiShotMode && multiShotShots.length > 0) ||
             !!inputImage ||
@@ -1092,6 +1101,14 @@ function VideoPageContent() {
         throw new Error("Please log in to generate videos")
       }
 
+      if(studio){
+        const job=await studio.generate(mergedPrompt)
+        setPendingRequests(current=>removeSlotByClientId(current,clientRequestId))
+        markCompleted((job.outputs??[]).map(output=>output.id))
+        void refreshGenerationTasks()
+        await fetchVideoHistory(20,{silent:true,replace:false})
+        return
+      }
       // Build request body based on model
       // Exclude prompt, image, video from parameters since they're managed separately
       const otherParameters = { ...parameters }
@@ -1662,7 +1679,6 @@ function VideoPageContent() {
         "mx-auto overflow-hidden flex-1 min-h-0 flex flex-col",
         isRowLayout ? "w-full pt-0" : "max-w-7xl pt-0"
       )}>
-        <MediaModes kind="video" />
         <GeneratorLayout layoutMode={layoutMode} className="h-full flex-1 min-h-0">
           {isRowLayout ? (
             // Row layout: Full-screen grid fills entire screen excluding header
@@ -1696,7 +1712,7 @@ function VideoPageContent() {
                     onInputAudioChange={setInputAudio}
                     parameters={parameters}
                     onParametersChange={setParameters}
-                    estimatedCredits={estimatedVideoCredits}
+                    estimatedCredits={studio?.credits ?? estimatedVideoCredits}
                     motionSwapMode={motionSwapMode}
                     onMotionSwapModeChange={setMotionSwapMode}
                     estimatedSwapCredits={estimatedSwapCredits}
@@ -1713,7 +1729,7 @@ function VideoPageContent() {
                     onReferenceImagesChange={setReferenceImages}
                     attachedRefs={attachedCommandRefs}
                     onAttachedRefsChange={setAttachedCommandRefs}
-                    toolbarAccessory={
+                    toolbarAccessory={studio?.controls ??
                       <ViralClonerHandoffButton
                         characterPreviewUrl={
                           inputImage?.url ??
@@ -1757,7 +1773,7 @@ function VideoPageContent() {
                         onInputAudioChange={setInputAudio}
                         parameters={parameters}
                         onParametersChange={setParameters}
-                        estimatedCredits={estimatedVideoCredits}
+                        estimatedCredits={studio?.credits ?? estimatedVideoCredits}
                         motionSwapMode={motionSwapMode}
                         onMotionSwapModeChange={setMotionSwapMode}
                         estimatedSwapCredits={estimatedSwapCredits}
@@ -1774,6 +1790,7 @@ function VideoPageContent() {
                         onReferenceImagesChange={setReferenceImages}
                         attachedRefs={attachedCommandRefs}
                         onAttachedRefsChange={setAttachedCommandRefs}
+                        toolbarAccessory={studio?.controls}
                       />
                     </div>
                   </div>
@@ -1809,7 +1826,7 @@ function VideoPageContent() {
                     onInputAudioChange={setInputAudio}
                     parameters={parameters}
                     onParametersChange={setParameters}
-                    estimatedCredits={estimatedVideoCredits}
+                    estimatedCredits={studio?.credits ?? estimatedVideoCredits}
                     motionSwapMode={motionSwapMode}
                     onMotionSwapModeChange={setMotionSwapMode}
                     estimatedSwapCredits={estimatedSwapCredits}
@@ -1826,7 +1843,7 @@ function VideoPageContent() {
                     onReferenceImagesChange={setReferenceImages}
                     attachedRefs={attachedCommandRefs}
                     onAttachedRefsChange={setAttachedCommandRefs}
-                    toolbarAccessory={
+                    toolbarAccessory={studio?.controls ??
                       <ViralClonerHandoffButton
                         characterPreviewUrl={
                           inputImage?.url ??

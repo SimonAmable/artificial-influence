@@ -24,6 +24,7 @@ import { MotionCopyFaceLockControl } from "@/components/tools/motion-copy/motion
 import { MotionCopySwapModeControl } from "@/components/tools/motion-copy/motion-copy-swap-mode-control"
 import type { MotionCopySwapMode } from "@/lib/motion-copy/swap-mode"
 import { isMotionCopySwapActive } from "@/lib/motion-copy/swap-mode"
+import { studioModel } from "@/lib/studio-modes"
 import { VideoModelParameterControls } from "@/components/tools/video/video-model-parameter-controls"
 import { MultiShotEditor, type MultiShotItem } from "@/components/tools/video/multi-shot-editor"
 import { GenerateShaderButton } from "@/components/tools/influencer/generate-shader-button"
@@ -331,9 +332,10 @@ export function VideoInputBox({
     isMinimaxH3ModelIdentifier(selectedModel.identifier) ||
     isMinimaxH3ReplicateVariant(selectedModel.identifier)
   const isKlingV3OrOmni = isKlingV3 || isKlingV3Omni
-  const usesRefImageGallery = isGenjutsu || isKlingV3Omni || isSeedance2 || isFalMultimodalVideo
+  const nativeStudio = studioModel(selectedModel.identifier)
+  const usesRefImageGallery = !!nativeStudio || isGenjutsu || isKlingV3Omni || isSeedance2 || isFalMultimodalVideo
   const totalDuration = Number(parameters.duration) || 5
-  const maxReferenceImages = isGenjutsu
+  const maxReferenceImages = nativeStudio ? (nativeStudio.name.startsWith("HappyWan")?50:nativeStudio.name.startsWith("FLUX")?8:10) : isGenjutsu
     ? GENJUTSU_MAX_REFERENCE_IMAGES
     : isSeedance2
       ? getSeedanceMaxReferenceImages(selectedModel.identifier)
@@ -532,9 +534,9 @@ export function VideoInputBox({
   ])
 
   const canAddSeedanceReferenceAudio = React.useMemo(() => {
-    if (!isSeedance2 && !isPrunaPVideo && !isWan27 && !isMinimaxH3) return false
+    if (!nativeStudio && !isSeedance2 && !isPrunaPVideo && !isWan27 && !isMinimaxH3) return false
     return !(inputAudio?.file || inputAudio?.url)
-  }, [inputAudio, isMinimaxH3, isPrunaPVideo, isSeedance2, isWan27])
+  }, [nativeStudio,inputAudio, isMinimaxH3, isPrunaPVideo, isSeedance2, isWan27])
 
   const referenceAudioConfig = React.useMemo(
     () => getVideoReferenceAudioConfig(selectedModel.identifier),
@@ -620,6 +622,7 @@ export function VideoInputBox({
   }
 
   const isReady = React.useMemo(() => {
+    if (nativeStudio) return !!mergedPromptForReady || !!inputImage || !!inputVideo || hasRefChips || referenceImages.length > 0
     if (isGenjutsu) {
       return referenceImages.length > 0 && !!inputVideo
     }
@@ -674,6 +677,7 @@ export function VideoInputBox({
     }
     return mergedPromptForReady.length > 0 || hasRefChips
   }, [
+    nativeStudio,
     isGenjutsu,
     isMotionCopyModel,
     isLipsyncModel,
@@ -935,6 +939,7 @@ export function VideoInputBox({
     if (!modelSupportsImage && !modelSupportsLastFrame) return null
 
     if (modelSupportsImage && !inputImage) return "input"
+    if (nativeStudio && canAddReferenceImage) return "reference"
     if (modelSupportsLastFrame && !lastFrameImage) return "lastFrame"
 
     if (modelSupportsImage) return "input"
@@ -942,6 +947,7 @@ export function VideoInputBox({
     return null
   }, [
     canAddReferenceImage,
+    nativeStudio,
     chipSlotInfo.lastFrameSlotFromChip,
     chipSlotInfo.startImageChipUrl,
     inputImage,
@@ -1136,7 +1142,7 @@ export function VideoInputBox({
   const generateButtonEl = (
     <GenerateShaderButton
       layout={generateButtonLayout}
-      isReady={isReady}
+      isReady={Boolean(isReady)}
       isGenerating={isGenerating}
       allowConcurrent={allowConcurrent}
       onGenerate={onGenerate}
@@ -1344,7 +1350,7 @@ export function VideoInputBox({
                     }
                   />
                 )}
-                {!isGenjutsu && (isSeedance2 || isPrunaPVideo || isWan27 || isMinimaxH3) && (
+                {!isGenjutsu && (nativeStudio || isSeedance2 || isPrunaPVideo || isWan27 || isMinimaxH3) && (
                   <VideoMediaMenuRow
                     variant="stacked"
                     onPickAsset={() => openAssetPicker("toolbar-reference-audio")}
@@ -1393,7 +1399,7 @@ export function VideoInputBox({
               onChange={handleVideoUpload}
               className="hidden"
             />
-            {isSeedance2 || isPrunaPVideo || isWan27 ? (
+            {nativeStudio || isSeedance2 || isPrunaPVideo || isWan27 ? (
               <input
                 ref={referenceAudioRef}
                 type="file"

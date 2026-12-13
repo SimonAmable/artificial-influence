@@ -9,17 +9,22 @@ import {
 } from "@/lib/credit-reservations"
 import { modes, validate, quote } from "@/lib/media-modes"
 import { DEFAULT_UPLOAD_BUCKET } from "@/lib/uploads/shared"
+import {
+  storeStudioResults,
+  type StudioMetadata,
+} from "@/lib/server/store-studio-results"
 
 export const maxDuration = 120
 type Admin = NonNullable<ReturnType<typeof createServiceRoleClient>>
 const fail = (error: string, status = 400) =>
   Response.json({ error }, { status })
-const columns = "idempotency_key,created_at,status,metadata,amount"
+const columns = "user_id,idempotency_key,created_at,status,metadata,amount"
 type Job = {
+  user_id: string
   idempotency_key: string
   created_at: string
   status: string
-  metadata: { endpoint: string; requestId?: string; urls?: string[] }
+  metadata: StudioMetadata
   amount: number
 }
 
@@ -57,6 +62,16 @@ async function settle(db: Admin, job: Job) {
       if (expired || code === 422 || code === 400) return refund()
       return job
     }
+    try {
+      Object.assign(metadata, await storeStudioResults(db, job))
+    } catch (error) {
+      console.error(
+        "Studio output storage failed",
+        key,
+        (error as Error).message,
+      )
+      return expired ? refund() : job
+    }
     const { error } = await db
       .from("credit_reservations")
       .update({ metadata })
@@ -93,6 +108,8 @@ export async function GET(req: NextRequest) {
     mcpAuth,
   } = await getAuthenticatedRequestContext(req)
   if (authError || !user || mcpAuth) return fail("Sign in to see results.", 401)
+  const requested = req.nextUrl.searchParams.get("id")
+  if (requested) query.eq("idempotency_key", requested)
   const { data, error } = await query
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
@@ -106,6 +123,7 @@ export async function GET(req: NextRequest) {
       mode: job.metadata.endpoint,
       status: job.status,
       credits: job.amount,
+      outputs: job.status === "captured" ? job.metadata.outputs : [],
       urls: job.status === "captured" ? job.metadata.urls : [],
       date: job.created_at,
     })
@@ -137,7 +155,18 @@ export async function POST(req: NextRequest) {
   if (!Number.isSafeInteger(amount) || amount < 1)
     return fail("Check your settings.")
   const key = "media:" + crypto.randomUUID()
-  const metadata = { endpoint: mode.id }
+  const paths = (pattern: RegExp) =>
+    Object.entries(input)
+      .filter(([key]) => pattern.test(key))
+      .flatMap(([, value]) => (Array.isArray(value) ? value : [value]))
+      .map((url) => String(url).slice(prefix.indexOf("/" + user.id + "/") + 1))
+  const metadata: StudioMetadata = {
+    endpoint: mode.id,
+    prompt: String(input.prompt ?? input.text ?? ""),
+    aspect: String(input.aspect_ratio ?? ""),
+    references: paths(/image_urls?$/),
+    videos: paths(/video_urls?$/),
+  }
   const reservation = await reserveUserCredits(db, {
     userId: user.id,
     amount,

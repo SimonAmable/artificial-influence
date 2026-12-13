@@ -1,5 +1,6 @@
 "use client"
-import { MediaModes } from "@/components/media-modes"
+import { useStudioMode } from "@/components/media-modes"
+import { speechModels, studioModel } from "@/lib/studio-modes"
 
 import * as React from "react"
 import { useSearchParams } from "next/navigation"
@@ -313,6 +314,7 @@ function DockPromptPanel({
   statusMessage,
   modelId,
   onModelChange,
+  studio,
   onOpenModelControls,
   embedInDock = false,
 }: {
@@ -331,6 +333,7 @@ function DockPromptPanel({
   statusMessage: string | null
   modelId: string
   onModelChange: (value: string) => void
+  studio: ReturnType<typeof useStudioMode>
   onOpenModelControls: () => void
   referenceVideo: ReferenceVideo | null
   onReferenceVideoChange: (video: ReferenceVideo | null) => void
@@ -341,8 +344,8 @@ function DockPromptPanel({
     mode === "voiceover"
       ? "Write the line you want to synthesize..."
       : "Write the replacement line for your clip..."
-  const scriptPlaceholder =
-    provider === "google" ? `${basePlaceholder} ${GOOGLE_TAGS_HELPER}` : basePlaceholder
+  const scriptPlaceholder = studio && !studio.needsText ? "Optional instructions" :
+    !studio && provider === "google" ? `${basePlaceholder} ${GOOGLE_TAGS_HELPER}` : basePlaceholder
 
   const body = (
     <div className="space-y-3">
@@ -363,6 +366,9 @@ function DockPromptPanel({
             <SelectContent>
               <SelectGroup>
                 <SelectLabel>Current</SelectLabel>
+                {mode==="voiceover"&&speechModels.map(model=>(
+                  <SelectItem key={model.id} value={model.id}>{model.name}</SelectItem>
+                ))}
                 {AUDIO_MODEL_OPTIONS.filter((option) => option.group === "Current").map(
                   (option) => (
                     <SelectItem key={option.id} value={option.id}>
@@ -388,7 +394,7 @@ function DockPromptPanel({
               </SelectGroup>
             </SelectContent>
           </Select>
-          <TooltipProvider>
+          {studio ? null : <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -403,9 +409,9 @@ function DockPromptPanel({
                 {AUDIO_MODEL_ADVICE[provider]}
               </TooltipContent>
             </Tooltip>
-          </TooltipProvider>
+          </TooltipProvider>}
 
-          <Button
+          {!studio && <Button
             type="button"
             variant="outline"
             size="sm"
@@ -419,9 +425,9 @@ function DockPromptPanel({
               <Sparkle className="mr-2 size-3.5" />
             )}
             Enhance
-          </Button>
+          </Button>}
 
-          {provider === "google" ? (
+          {studio ? (studio.voice ? studio.controls : null) : provider === "google" ? (
             <>
               <Button
                   type="button"
@@ -647,7 +653,7 @@ function AudioResultCard({ item }: { item: AudioHistoryItem }) {
             Voiceover
           </p>
           <p className="mt-1 text-sm font-semibold text-foreground">
-            {getAudioModelLabel(item.model) ?? item.model ?? "Text to Speech"}
+            {studioModel(item.model)?.name ?? getAudioModelLabel(item.model) ?? item.model ?? "Text to Speech"}
           </p>
         </div>
         <span className="text-[11px] text-muted-foreground">{formatTimestamp(item.createdAt)}</span>
@@ -767,6 +773,7 @@ export function AudioStudioPage() {
   const [isVoicePreviewPlaying, setIsVoicePreviewPlaying] = React.useState(false)
 
   const previewAudioRef = React.useRef<HTMLAudioElement | null>(null)
+  const studio=useStudioMode(mode==="voiceover"?modelId:null,script)
   const provider = getAudioProviderForModel(modelId)
   const previousProviderRef = React.useRef<AudioProvider>(
     deepLink?.provider ?? provider,
@@ -968,6 +975,23 @@ export function AudioStudioPage() {
 
   const handleGenerate = React.useCallback(async () => {
     const trimmedScript = script.trim()
+    if(studio){
+      setIsGenerating(true)
+      setError(null)
+      setStatusMessage("Processing…")
+      try{
+        const job=await studio.generate()
+        const items=(job.outputs??[]).filter(item=>item.type==="audio").map(item=>({...item,prompt:trimmedScript||studio.mode.mode,createdAt:new Date().toISOString(),model:studio.mode.name}))
+        setAudioHistory(prev=>mergeUniqueById(prev,items))
+        const video=job.outputs?.find(item=>item.type==="video")
+        if(video) toast.success("Translated video saved in Video History",{action:{label:"Open",onClick:()=>window.open(video.url,"_blank","noopener,noreferrer")}})
+      }catch(e){
+        const message=e instanceof Error?e.message:"Audio generation failed"
+        setError(message)
+        toast.error(message)
+      }finally{setIsGenerating(false);setStatusMessage(null)}
+      return
+    }
     if (!trimmedScript) {
       setError(
         mode === "voiceover"
@@ -1140,6 +1164,7 @@ export function AudioStudioPage() {
       setStatusMessage(null)
     }
   }, [
+    studio,
     languageCode,
     mode,
     modelId,
@@ -1153,7 +1178,7 @@ export function AudioStudioPage() {
     voiceId,
   ])
 
-  const canGenerate =
+  const canGenerate = studio ? (!studio.needsText || !!script.trim()) :
     script.trim().length > 0 &&
     script.trim().length <= MAX_AUDIO_SCRIPT_CHARACTERS &&
     voiceId.trim().length > 0 &&
@@ -1170,6 +1195,7 @@ export function AudioStudioPage() {
 
   const renderDockPromptPanel = () => (
     <DockPromptPanel
+      studio={studio}
       mode={mode}
       script={script}
       onScriptChange={(value) => {
@@ -1228,7 +1254,6 @@ export function AudioStudioPage() {
       </div>
 
       <div className="relative mx-auto flex min-h-screen w-full max-w-[1500px] flex-col px-4 pb-44 pt-[60px] sm:px-6 md:pb-40 lg:px-10">
-        <MediaModes kind="audio" />
         {!hasResults && !isHistoryLoading ? (
           <section className="relative z-10 mt-8 flex flex-1 flex-col items-center text-center">
             <p className="text-sm font-semibold uppercase tracking-[0.28em] text-muted-foreground">
@@ -1292,7 +1317,7 @@ export function AudioStudioPage() {
 
       <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-4 sm:px-6 md:px-8 md:pb-6">
         <div className="mx-auto max-w-[1180px]">
-  <ModeSelector mode={mode} onChange={setMode} />
+  <ModeSelector mode={mode} onChange={next=>{if(next==="change-voice"&&studioModel(modelId))setModelId(getDefaultAudioModel(DEFAULT_AUDIO_PROVIDER));setMode(next)}} />
           <div className="rounded-[28px] border border-border/60 bg-[linear-gradient(180deg,color-mix(in_oklch,var(--card)_96%,transparent),color-mix(in_oklch,var(--muted)_62%,transparent))] p-3 shadow-[0_28px_90px_rgba(0,0,0,0.42),0_14px_44px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.03)] backdrop-blur-xl">
             <div className="flex flex-col gap-3">
               
@@ -1315,7 +1340,7 @@ export function AudioStudioPage() {
                   {renderDockPromptPanel()}
                 </div>
                 <div className="flex h-full min-h-0 min-w-0 flex-col">
-                   <AudioVoiceSelector
+                   {studio ? <div className="flex h-full min-w-0 flex-col justify-center rounded-2xl border bg-background/50 p-3">{studio.voice??studio.controls}</div> : <AudioVoiceSelector
                      key={`desktop-${provider}-${voiceCatalogVersion}`}
                      provider={provider}
                     className="flex h-full min-h-0 flex-1 flex-col gap-0"
@@ -1362,7 +1387,7 @@ export function AudioStudioPage() {
                         />
                       </div>
                     )}
-                  />
+                  />}
                 </div>
                 <Button
                   onClick={() => {
@@ -1381,7 +1406,7 @@ export function AudioStudioPage() {
                       <span className="flex flex-col items-center leading-tight">
                         Generate
                         <span className="font-sans text-[10px] font-medium normal-case tracking-normal opacity-75">
-                          {AUDIO_GENERATION_CREDIT_COST} credit
+                          {studio?.credits ?? AUDIO_GENERATION_CREDIT_COST} {studio && studio.credits!==1?"credits":"credit"}
                         </span>
                       </span>
                       <Sparkle className="size-5" weight="fill" />
@@ -1406,7 +1431,7 @@ export function AudioStudioPage() {
                 </div>
                 <div className="flex items-stretch gap-2">
                   <div className="flex min-h-[104px] min-w-0 flex-1 basis-0 flex-col">
-                     <AudioVoiceSelector
+                     {studio ? <div className="flex h-full min-w-0 flex-col justify-center rounded-2xl border bg-background/50 p-3">{studio.voice??studio.controls}</div> : <AudioVoiceSelector
                        key={`mobile-${provider}-${voiceCatalogVersion}`}
                        provider={provider}
                       className="flex h-full min-h-0 flex-1 flex-col gap-0"
@@ -1454,7 +1479,7 @@ export function AudioStudioPage() {
                           />
                         </div>
                       )}
-                    />
+                    />}
                   </div>
                   <Button
                     onClick={() => {
@@ -1475,7 +1500,7 @@ export function AudioStudioPage() {
                         <span className="text-center leading-tight">
                           Generate
                           <span className="mt-0.5 block font-sans text-[9px] font-medium normal-case tracking-normal opacity-75">
-                            {AUDIO_GENERATION_CREDIT_COST} credit
+                            {studio?.credits ?? AUDIO_GENERATION_CREDIT_COST} {studio && studio.credits!==1?"credits":"credit"}
                           </span>
                         </span>
                         <Sparkle className="size-4 shrink-0" weight="fill" />

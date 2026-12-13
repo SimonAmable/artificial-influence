@@ -1,221 +1,270 @@
 "use client"
-import Image from "next/image"
-import { useState, useEffect, useCallback } from "react"
-import { Button } from "@/components/ui/button"
+import { useState } from "react"
+import { ChevronDown, SlidersHorizontal, Paperclip } from "lucide-react"
+import { toast } from "sonner"
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-  DialogClose,
-} from "@/components/ui/dialog"
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { uploadFileToSupabase } from "@/lib/canvas/upload-helpers"
 import {
-  modes,
-  defaults,
-  quote,
   isFile,
+  quote,
   visible,
-  type Field,
+  defaults,
   type Inputs,
+  type Field,
   type Mode,
 } from "@/lib/media-modes"
-import { Sparkles, X } from "lucide-react"
+import {
+  studioModel,
+  resolveMode,
+  family,
+  prepareMode,
+  type References,
+  type Attachment,
+} from "@/lib/studio-modes"
 
-const control =
-  "mt-1 block w-full rounded-xl border bg-background px-3 py-2 text-sm font-normal"
-const label = (s: string) =>
-  s
+const title = (key: string) =>
+  key
     .replace(/_urls?$/, "")
     .replace(/[-_]/g, " ")
-    .replace(/^./, (c) => c.toUpperCase())
+    .replace(/^./, (v) => v.toUpperCase())
+const pill =
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-background/60 px-3 text-xs font-medium hover:bg-accent"
+const control =
+  "mt-1 block w-full rounded-xl border border-border bg-background p-2 text-sm text-foreground"
 const primary = [
-  "text",
-  "prompt",
-  "voice",
-  "task",
   "resolution",
-  "duration",
-  "aspect_ratio",
   "image_size",
-  "target_language",
-  "result_type",
-  "series_amount",
+  "aspect_ratio",
+  "duration",
   "num_images",
+  "task",
+  "series_amount",
 ]
+const short: Record<string, string> = {
+  "reference-to-video": "References",
+  "image-to-video": "Frames",
+  "text-to-video": "Text",
+  "text-to-image": "Text",
+  "edit-video": "Edit",
+  "extend-video": "Extend",
+  "image-to-image": "Edit",
+  "edit-image": "Edit",
+  "text-to-speech": "Speech",
+}
 type Job = {
-  id: string
-  mode: string
-  date: string
   status: string
-  credits: number
   urls: string[]
+  id: string
+  outputs?: { url: string; type: string; id: string }[]
+}
+async function storeAttachment(item: Attachment | File) {
+  let file = item instanceof File ? item : item.file
+  if (!file && !(item instanceof File) && item.url) {
+    if (
+      item.url.startsWith(
+        process.env.NEXT_PUBLIC_SUPABASE_URL +
+          "/storage/v1/object/public/public-bucket/",
+      ) &&
+      item.url.includes("/user-uploads/") &&
+      !item.url.includes("?")
+    )
+      return item.url
+    const response = await fetch(item.url)
+    if (!response.ok)
+      throw new Error("Could not load this reference. Reattach the file.")
+    const blob = await response.blob()
+    file = new File(
+      [blob],
+      "reference." + (blob.type.split("/")[1]?.split(";")[0] || "bin"),
+      { type: blob.type },
+    )
+  }
+  if (!file) throw new Error("Please reattach your reference.")
+  const result = await uploadFileToSupabase(file, "uploads", {
+    maxSizeBytes: 200 * 1024 * 1024,
+  })
+  if (!result) throw new Error("Reference upload failed. Please try again.")
+  return result.url
+}
+async function run(mode: Mode, values: Inputs) {
+  const input = { ...values }
+  for (const f of mode.fields) {
+    const value = input[f.key]
+    if (f.required && (value == null || value === ""))
+      throw new Error("Add " + title(f.key).toLowerCase() + " to continue.")
+    if (!isFile(f) || !value) continue
+    if (Array.isArray(value) && value.length > (f.max ?? 14))
+      throw new Error("Too many " + title(f.key).toLowerCase() + " files.")
+  }
+  for (const f of mode.fields) {
+    const value = input[f.key]
+    if (!isFile(f) || !value) continue
+    if (Array.isArray(value)) {
+      const urls = []
+      for (const item of value) urls.push(await storeAttachment(item))
+      input[f.key] = urls
+    } else input[f.key] = await storeAttachment(value as Attachment | File)
+  }
+  const response = await fetch("/api/media-modes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode: mode.id, input }),
+  })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.error || "Generation failed.")
+  window.dispatchEvent(new Event("credits-updated"))
+  let failures = 0
+  for (let attempt = 0; attempt < 360; attempt++) {
+    await new Promise((resolve) =>
+      setTimeout(resolve, attempt < 10 ? 2000 : 5000),
+    )
+    const status = await fetch(
+      "/api/media-modes?id=" + encodeURIComponent(data.id),
+      { cache: "no-store" },
+    ).catch(() => null)
+    if (!status?.ok) {
+      if (++failures < 5) continue
+      break
+    }
+    failures = 0
+    const job: Job | undefined = (await status.json()).jobs.find(
+      (j: Job) => j.id === data.id,
+    )
+    if (!job) break
+    if (job.status === "released") {
+      window.dispatchEvent(new Event("credits-updated"))
+      throw new Error("Generation failed. Your credits were returned.")
+    }
+    if (job.status === "captured") {
+      window.dispatchEvent(new Event("credits-updated"))
+      for (const url of job.urls.filter(
+        (u) => !job.outputs?.some((o) => o.url === u),
+      )) {
+        toast.success("Additional output available", {
+          duration: 30000,
+          action: {
+            label: "Download",
+            onClick: () => window.open(url, "_blank", "noopener,noreferrer"),
+          },
+        })
+      }
+      return job
+    }
+  }
+  throw new Error("Still processing. Check History before submitting again.")
 }
 
-export function MediaModes({ kind }: { kind: "image" | "video" | "audio" }) {
-  const available = modes.filter((m) => m.kind === kind)
-  const names = [...new Set(available.map((m) => m.name))]
-  const first = available.find((m) => m.mode.startsWith("text-to-"))!
-  const [mode, setMode] = useState(first)
-  const [input, setInput] = useState<Inputs>(() => defaults(first))
-  const [busy, setBusy] = useState("")
-  const [error, setError] = useState("")
-  const [jobs, setJobs] = useState<Job[]>([])
-  const [open, setOpen] = useState(false)
-  const refresh = useCallback(async () => {
-    const res = await fetch("/api/media-modes", { cache: "no-store" })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.error)
-    setJobs(data.jobs)
-    return data.jobs.some((job: Job) => job.status === "reserved")
-  }, [])
-  useEffect(() => {
-    if (!open) return
-    let stopped = false
-    let timer: ReturnType<typeof setTimeout>
-    async function poll() {
-      try {
-        const pending = await refresh()
-        if (!stopped && pending) timer = setTimeout(poll, 5000)
-      } catch {
-        if (!stopped) setError("Could not load results. Reopen to retry.")
-      }
-    }
-    void poll()
-    return () => {
-      stopped = true
-      clearTimeout(timer)
-    }
-  }, [open, refresh, busy])
-  function select(next: Mode) {
-    setMode(next)
-    const values = defaults(next)
-    for (const f of next.fields) {
-      const previous = mode.fields.find((p) => p.key === f.key)
-      if (
-        previous &&
-        input[f.key] != null &&
-        (f.key === "prompt" ||
-          f.key === "text" ||
-          f.choices?.includes(input[f.key] as string))
-      )
-        values[f.key] = input[f.key]
-    }
-    setInput(values)
-    setError("")
+export function useStudioMode(
+  id: string | undefined | null,
+  text: string,
+  refs: References = {},
+) {
+  const [state, setState] = useState<{
+    owner: string
+    choice: string
+    settings: Inputs
+  }>({ owner: "", choice: "", settings: {} })
+  const base = studioModel(id)
+  if (!base) return null
+  const { choice, settings } =
+    state.owner === id ? state : { choice: "", settings: {} as Inputs }
+  const mode = resolveMode(base, choice, refs)
+  const fields = mode.fields
+  const options = family(base)
+  const values: Inputs = defaults(mode)
+  for (const f of fields) {
+    const v = settings[f.key]
+    if (v != null && (!f.choices || f.choices.includes(v as string)))
+      values[f.key] = v
   }
   function update(key: string, value: unknown) {
-    setInput((prev) => ({ ...prev, [key]: value }))
-  }
-  async function addReferences(files: File[]) {
-    if (!files.length) return
-    const images = files.filter((file) => file.type.startsWith("image/"))
-    const videos = files.filter((file) => file.type.startsWith("video/"))
-    const audio = files.filter((file) => file.type.startsWith("audio/"))
-    const singleVideo = videos.length === 1 && files.length === 1
-    const target = available.find((candidate) => {
-      if (candidate.name !== mode.name) return false
-      if (kind === "image")
-        return singleVideo
-          ? candidate.mode === "video-to-image"
-          : images.length === files.length &&
-              ["edit", "edit-image", "image-to-image"].includes(candidate.mode)
-      if (images.length === 1 && files.length === 1)
-        return candidate.mode === "image-to-video"
-      if (singleVideo && mode.name.startsWith("HappyWan"))
-        return candidate.mode === "edit-video"
-      return candidate.mode === "reference-to-video"
+    setState({
+      owner: base!.id,
+      choice,
+      settings: { ...settings, [key]: value },
     })
-    if (
-      !target ||
-      images.length + videos.length + audio.length !== files.length
-    ) {
-      setError("Choose a compatible model or a different reference.")
-      return
-    }
-    const groups: [Field, File[]][] = []
-    for (const [type, items] of [
-      ["image", images],
-      ["video", videos],
-      ["audio", audio],
-    ] as const) {
-      if (!items.length) continue
-      const field = target.fields.find((f) =>
+  }
+  function selectMode(value: string) {
+    const shared = Object.fromEntries(
+      Object.entries(settings).filter(([k]) =>
         [
-          type + "_url",
-          type + "_urls",
-          "reference_" + type + "_urls",
-          "start_" + type + "_url",
-        ].includes(f.key),
-      )
-      if (!field || (field.type !== "array" && items.length > 1)) {
-        setError("These references can't be combined in this mode.")
-        return
-      }
-      groups.push([field, items])
-    }
-    select(target)
-    for (const [field, items] of groups) {
-      if (!(await upload(field, items))) break
+          "resolution",
+          "aspect_ratio",
+          "duration",
+          "output_format",
+          "seed",
+        ].includes(k),
+      ),
+    )
+    setState({
+      owner: base!.id,
+      choice: value === "auto" ? "" : value,
+      settings: shared,
+    })
+  }
+  const prepare = (prompt = text, attachments = refs) => {
+    const actual = resolveMode(base!, choice, attachments)
+    const compatible = Object.fromEntries(
+      Object.entries(values).filter(([k, v]) => {
+        const f = actual.fields.find((field) => field.key === k)
+        return f && (!f.choices || f.choices.includes(v as string))
+      }),
+    )
+    return {
+      actual,
+      input: prepareMode(actual, compatible, prompt, attachments),
     }
   }
-  async function upload(field: Field, files: File[]) {
-    setBusy("Uploading…")
-    setError("")
-    try {
-      const urls = []
-      if (!files.length) {
-        update(field.key, undefined)
-        return
-      }
-      if (files.length > (field.max ?? 14))
-        throw new Error("Too many files for this mode.")
-      for (const file of files) {
-        const maxMB = Number(field.help?.match(/(\d+) MB/)?.[1] ?? 100)
-        if (file.size > maxMB * 1024 * 1024)
-          throw new Error("Choose a file under " + maxMB + " MB.")
-        const result = await uploadFileToSupabase(file, "uploads", {
-          maxSizeBytes: maxMB * 1024 * 1024,
-        })
-        if (!result)
-          throw new Error("Upload failed. Please choose the file again.")
-        urls.push(result.url)
-      }
-      update(field.key, field.type === "array" ? urls : urls[0])
-      return true
-    } catch (e) {
-      update(field.key, undefined)
-      setError((e as Error).message)
-    } finally {
-      setBusy("")
-    }
+  let estimate: Inputs
+  try {
+    estimate = prepare().input
+  } catch {
+    estimate = values
   }
-  async function submit() {
-    setBusy("Submitting…")
-    setError("")
-    try {
-      const res = await fetch("/api/media-modes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: mode.id, input }),
-      })
-      if (!res.ok) throw new Error((await res.json()).error)
-      await refresh()
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy("")
-    }
-  }
-  function render(f: Field) {
+  const active = fields.filter(
+    (f) => !["text", "prompt"].includes(f.key) && visible(f, values),
+  )
+  const hiddenFile = (f: Field) =>
+    mode.kind !== "audio" &&
+    ["image_url", "start_image_url", "end_image_url"].includes(f.key)
+  const quick = active
+    .map((f) =>
+      ["num_images", "duration", "series_amount"].includes(f.key) &&
+      f.type === "integer" &&
+      f.min != null &&
+      f.max != null
+        ? {
+            ...f,
+            choices: Array.from(
+              { length: f.max - f.min + 1 },
+              (_, i) => i + f.min!,
+            ),
+          }
+        : f,
+    )
+    .filter((f) => primary.includes(f.key) && f.choices)
+  const more = active.filter(
+    (f) =>
+      !quick.some((q) => q.key === f.key) &&
+      !hiddenFile(f) &&
+      f.key !== "voice",
+  )
+  const credits = quote(mode, estimate)
+  const fileCount = more.filter(isFile).filter((f) => settings[f.key]).length
+  const render = (f: Field) => {
     const k = f.key
-    const val = String(input[k] ?? "")
-    const large = [
-      "text",
-      "prompt",
-      "instruction",
-      "voice_instruction",
-    ].includes(k)
+    const value = values[k]
     const accept = k.includes("video")
       ? "video/*"
       : k.includes("audio")
@@ -226,35 +275,35 @@ export function MediaModes({ kind }: { kind: "image" | "video" | "audio" }) {
             ? ".srt,.vtt"
             : "image/*"
     return (
-      <label
-        key={mode.id + k}
-        className={
-          "min-w-0 text-sm font-medium " +
-          (large || isFile(f) ? "col-span-full" : "")
-        }
-      >
-        {label(k)}
+      <label key={mode.id + k} className="block min-w-0 text-xs font-medium">
+        {title(k)}
         {f.required ? " *" : ""}
-        {isFile(f) && input[k] != null ? (
-          <button
-            type="button"
-            className={control}
-            onClick={() => update(k, undefined)}
-          >
-            {Array.isArray(input[k]) ? input[k].length : 1} attached · Remove
-          </button>
-        ) : isFile(f) ? (
-          <input
-            className={control}
-            type="file"
-            accept={accept}
-            multiple={f.type === "array"}
-            onChange={(e) => void upload(f, Array.from(e.target.files ?? []))}
-          />
+        {isFile(f) ? (
+          value ? (
+            <button
+              type="button"
+              onClick={() => update(k, undefined)}
+              className={control}
+            >
+              {Array.isArray(value) ? value.length : 1} attached · Remove
+            </button>
+          ) : (
+            <input
+              className={control}
+              type="file"
+              accept={accept}
+              multiple={f.type === "array"}
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? [])
+                if (files.length)
+                  update(k, f.type === "array" ? files : files[0])
+              }}
+            />
+          )
         ) : f.choices ? (
           <select
             className={control}
-            value={val}
+            value={String(value ?? "")}
             onChange={(e) =>
               update(
                 k,
@@ -271,46 +320,35 @@ export function MediaModes({ kind }: { kind: "image" | "video" | "audio" }) {
           </select>
         ) : f.type === "boolean" ? (
           <input
-            className="ml-2"
+            className="ml-2 align-middle accent-primary"
             type="checkbox"
-            checked={Boolean(input[k])}
+            checked={!!value}
             onChange={(e) => update(k, e.target.checked)}
           />
-        ) : large ? (
-          <textarea
-            className={control}
-            rows={4}
-            placeholder={
-              k === "text"
-                ? "What should the voice say?"
-                : "Describe what you want to create…"
-            }
-            value={val}
-            onChange={(e) => update(k, e.target.value)}
-          />
-        ) : f.type === "array" ? (
+        ) : f.type === "array" || f.type === "string" ? (
           <input
             className={control}
-            placeholder="Separate with commas"
-            value={val}
+            placeholder={f.type === "array" ? "Separate with commas" : ""}
+            value={String(value ?? "")}
             onChange={(e) =>
-              update(k, e.target.value ? e.target.value.split(",") : undefined)
+              update(
+                k,
+                f.type === "array"
+                  ? e.target.value
+                    ? e.target.value.split(",")
+                    : undefined
+                  : e.target.value,
+              )
             }
-          />
-        ) : f.type === "string" ? (
-          <input
-            className={control}
-            value={val}
-            onChange={(e) => update(k, e.target.value)}
           />
         ) : (
           <input
-            className={control}
             type="number"
+            className={control}
             min={f.min}
             max={f.max}
             step={f.type === "integer" ? 1 : "any"}
-            value={val}
+            value={String(value ?? "")}
             onChange={(e) =>
               update(
                 k,
@@ -327,197 +365,116 @@ export function MediaModes({ kind }: { kind: "image" | "video" | "audio" }) {
       </label>
     )
   }
-  const fields = mode.fields.filter((f) => visible(f, input))
-  const main = fields
-    .filter((f) => primary.includes(f.key) || isFile(f) || f.required)
-    .sort(
-      (a, b) =>
-        Number(!["prompt", "text"].includes(a.key)) -
-        Number(!["prompt", "text"].includes(b.key)),
-    )
-  const extra = fields.filter((f) => !main.includes(f))
-  return (
-    <>
-      <Button
-        size="sm"
-        variant="outline"
-        className="relative z-10 my-2 max-w-full shrink-0 self-center rounded-full"
-        onClick={() => setOpen(true)}
+  const voice = active.find((f) => f.key === "voice")
+  const settingsControl = more.length ? (
+    <Popover>
+      <PopoverTrigger className={pill} aria-label={mode.name + " settings"}>
+        {more.some(isFile) ? (
+          <Paperclip size={14} />
+        ) : (
+          <SlidersHorizontal size={14} />
+        )}
+        {fileCount
+          ? fileCount + " attached"
+          : more.some((f) => isFile(f) && f.required && !estimate[f.key])
+            ? "Add file"
+            : "Settings"}
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        collisionPadding={12}
+        className="max-h-[65dvh] w-80 max-w-[90vw] space-y-3 overflow-y-auto"
       >
-        <Sparkles />
-        {kind === "image"
-          ? "Nano Banana 3 · FLUX 3.1"
-          : kind === "video"
-            ? "HappyWan · FLUX 3.1"
-            : "Seed Audio · Qwen"}{" "}
-        & more
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] max-w-[96vw] gap-4 overflow-y-auto sm:max-w-4xl">
-          <div className="flex items-center justify-between">
-            <DialogTitle>New {kind} models</DialogTitle>
-            <DialogClose aria-label="Close">
-              <X />
-            </DialogClose>
-          </div>
-          <DialogDescription>
-            Choose a model and how you want to use it. Required fields are
-            marked *.
-          </DialogDescription>
-          <div className="grid min-w-0 gap-6 md:grid-cols-[3fr_2fr]">
-            <fieldset
-              disabled={!!busy}
-              className="grid min-w-0 grid-cols-2 gap-3"
-            >
-              <label className="text-sm">
-                Model
-                <select
-                  className={control}
-                  value={mode.name}
-                  onChange={(e) => {
-                    const group = available.filter(
-                      (m) => m.name === e.target.value,
-                    )
-                    select(
-                      group.find((m) => m.mode === mode.mode) ??
-                        group.find(
-                          (m) =>
-                            ["edit", "edit-image", "image-to-image"].includes(
-                              mode.mode,
-                            ) &&
-                            ["edit", "edit-image", "image-to-image"].includes(
-                              m.mode,
-                            ),
-                        ) ??
-                        group.find((m) => m.mode.startsWith("text-to-")) ??
-                        group[0],
-                    )
-                  }}
-                >
-                  {names.map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm">
-                Mode
-                <select
-                  className={control}
-                  value={mode.id}
-                  onChange={(e) =>
-                    select(available.find((m) => m.id === e.target.value)!)
-                  }
-                >
-                  {available
-                    .filter((m) => m.name === mode.name)
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {label(m.mode)}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              {kind !== "audio" && mode.mode.startsWith("text-to-") && (
-                <label className="col-span-full cursor-pointer rounded-xl border border-dashed p-3 text-center text-sm hover:bg-muted focus-within:ring-2">
-                  Add references and choose the mode automatically
-                  <input
-                    className="sr-only"
-                    type="file"
-                    multiple
-                    accept={
-                      kind === "video"
-                        ? "image/*,video/*,audio/*"
-                        : mode.name === "Nano Banana 3"
-                          ? "image/*,video/*"
-                          : "image/*"
-                    }
-                    onChange={(event) => {
-                      void addReferences(Array.from(event.target.files ?? []))
-                      event.target.value = ""
-                    }}
-                  />
-                </label>
-              )}
-              {main.map(render)}
-              {extra.length > 0 && (
-                <details className="col-span-full">
-                  <summary className="cursor-pointer text-sm">
-                    More settings
-                  </summary>
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    {extra.map(render)}
-                  </div>
-                </details>
-              )}
-              {error && (
-                <p
-                  role="alert"
-                  className="col-span-full text-sm text-destructive"
-                >
-                  {error}
-                </p>
-              )}
-              <Button className="col-span-full" onClick={() => void submit()}>
-                {busy || "Generate · " + quote(mode, input) + " credits"}
-              </Button>
-            </fieldset>
-            <section className="min-w-0 rounded-2xl bg-muted/50 p-4 md:max-h-[60vh] md:overflow-y-auto">
-              <h3 className="font-medium">Recent results</h3>
-              <p className="text-xs text-muted-foreground">
-                Save your files before the links expire.
-              </p>
-              {jobs.map((job) => {
-                const model = modes.find((m) => m.id === job.mode)
-                return (
-                  <div key={job.id} className="mt-4 border-t pt-3 text-sm">
-                    <strong>{model?.name}</strong> · {label(model?.mode ?? "")}
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(job.date).toLocaleString()} · {job.credits}{" "}
-                      credits
-                    </p>
-                    {job.status === "reserved"
-                      ? "Generating…"
-                      : job.status === "released"
-                        ? "Failed · credits returned"
-                        : job.urls.map((url, i) => (
-                            <div key={url} className="mt-2">
-                              {/\.(mp4|webm|mov)(\?|$)/i.test(url) ? (
-                                <video
-                                  className="w-full rounded-xl"
-                                  controls
-                                  src={url}
-                                />
-                              ) : /\.(mp3|wav|flac|m4a|ogg|aac)(\?|$)/i.test(
-                                  url,
-                                ) ? (
-                                <audio className="w-full" controls src={url} />
-                              ) : /\.(png|jpg|jpeg|webp)(\?|$)/i.test(url) ? (
-                                <Image
-                                  unoptimized
-                                  width={640}
-                                  height={640}
-                                  className="h-auto w-full rounded-xl"
-                                  src={url}
-                                  alt={"Result " + (i + 1)}
-                                />
-                              ) : null}
-                              <a
-                                className="underline"
-                                href={url}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                Open file {i + 1}
-                              </a>
-                            </div>
-                          ))}
-                  </div>
-                )
-              })}
-            </section>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+        <div className="text-sm font-semibold">
+          {mode.name} · {title(mode.mode)}
+        </div>
+        {more.map(render)}
+      </PopoverContent>
+    </Popover>
+  ) : null
+  const modeSelect =
+    options.length > 1 ? (
+      <Select
+        value={choice || (mode.kind === "audio" ? base.id : "auto")}
+        onValueChange={selectMode}
+      >
+        <SelectTrigger
+          aria-label="Generation mode"
+          className={pill}
+          hideChevron
+        >
+          {choice
+            ? (short[mode.mode] ?? title(mode.mode))
+            : mode.kind === "audio"
+              ? title(mode.mode)
+              : "Auto · " + (short[mode.mode] ?? title(mode.mode))}
+          <ChevronDown size={12} />
+        </SelectTrigger>
+        <SelectContent>
+          {mode.kind !== "audio" && (
+            <SelectItem value="auto">Auto from attachments</SelectItem>
+          )}
+          {options.map((m) => (
+            <SelectItem key={m.id} value={m.id}>
+              {title(m.mode)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ) : null
+  const controls = (
+    <div
+      className={
+        mode.kind === "audio"
+          ? "flex flex-wrap items-center gap-1.5"
+          : "flex shrink-0 items-center gap-1.5"
+      }
+    >
+      {modeSelect}
+      {quick.map((f) => (
+        <Select
+          key={f.key}
+          value={String(values[f.key] ?? "")}
+          onValueChange={(v) =>
+            update(
+              f.key,
+              f.choices?.find((c) => String(c) === v),
+            )
+          }
+        >
+          <SelectTrigger className={pill} aria-label={title(f.key)} hideChevron>
+            <SelectValue placeholder={title(f.key)} />
+          </SelectTrigger>
+          <SelectContent>
+            {f.choices!.map((c) => (
+              <SelectItem key={c} value={String(c)}>
+                {String(c)}
+                {f.key === "duration"
+                  ? "s"
+                  : f.key === "num_images" || f.key === "series_amount"
+                    ? "×"
+                    : ""}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ))}
+      {settingsControl}
+    </div>
   )
+  return {
+    mode,
+    credits,
+    controls,
+    voice: voice ? render(voice) : null,
+    settingsControl,
+    count: Number(estimate.num_images ?? 1),
+    needsText: fields.some(
+      (f) => ["prompt", "text"].includes(f.key) && f.required,
+    ),
+    async generate(prompt = text, attachments = refs) {
+      const { actual, input } = prepare(prompt, attachments)
+      return run(actual, input)
+    },
+  }
 }

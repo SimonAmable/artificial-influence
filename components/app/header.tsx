@@ -191,6 +191,12 @@ export function Header() {
     }
   }, [user?.id])
 
+  React.useEffect(() => {
+    const refresh = () => { void refreshCredits() }
+    window.addEventListener("credits-updated",refresh)
+    return () => window.removeEventListener("credits-updated",refresh)
+  },[refreshCredits])
+
   const clearCloseTimer = React.useCallback(() => {
     if (!closeTimeoutRef.current) return
     clearTimeout(closeTimeoutRef.current)

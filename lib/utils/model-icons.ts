@@ -12,10 +12,12 @@ export function getModelIconPath(identifier: string): string | null {
   // Flux models hosted under non-BFL prefixes still use the Flux mark
   if (
     identifier === 'prunaai/flux-kontext-fast' ||
-    identifier.startsWith('black-forest-labs/')
+    identifier.startsWith('blackforestlabs/') || identifier.startsWith('black-forest-labs/')
   ) {
     return '/ai_icons/flux.svg'
   }
+
+  if (identifier.startsWith('kling/')) return '/ai_icons/kling-color.svg'
 
   // Extract the provider/prefix from identifier (e.g., "google/nano-banana" -> "google")
   const prefix = identifier.split('/')[0]?.toLowerCase()

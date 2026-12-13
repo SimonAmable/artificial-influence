@@ -100,6 +100,13 @@ function getNormalizedUrlPath(value: string): string {
 }
 
 export function getVideoReferenceAudioConfig(modelIdentifier: string): VideoReferenceAudioConfig | null {
+  if (/^(blackforestlabs\/flux-3\.1|alibaba\/happy-wan|bytedance\/seedance-2\.5\/flash)\/.*text-to-video$/.test(modelIdentifier)) {
+    return {
+      accept:"audio/wav,audio/mpeg,.wav,.mp3", allowedExtensions:["wav","mp3"],
+      title:"Reference audio", description:"Use a WAV or MP3 file to guide the video.",
+      validationMessage:"Choose a WAV or MP3 reference."
+    }
+  }
   return VIDEO_REFERENCE_AUDIO_CONFIGS[modelIdentifier] ?? null
 }
 

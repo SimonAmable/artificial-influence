@@ -1,5 +1,6 @@
 "use client"
 
+import {studioModel} from "@/lib/studio-modes"
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
@@ -113,6 +114,8 @@ interface ImageGridProps {
 
 // Normalize model names by removing prefix before slash, replacing dashes with spaces, and capitalizing
 function normalizeModelName(name: string): string {
+  const studio = studioModel(name)
+  if (studio) return studio.name
   // Remove everything before and including the first slash
   const nameAfterSlash = name.includes('/') ? name.split('/').slice(1).join('/') : name
 
