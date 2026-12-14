@@ -10,7 +10,7 @@ export const MCP_ACCESS_TOKEN_PREFIX = "unican_mcp_"
 export const MCP_REFRESH_TOKEN_PREFIX = "unican_mcp_refresh_"
 
 import { downloadMcpMedia } from "./safe-download"
-import { validRedirectUri } from "./oauth-policy"
+import { matchesRegisteredRedirect, validRedirectUri } from "./oauth-policy"
 import { MCP_SCOPES, type McpScope } from "./oauth-policy"
 export { MCP_SCOPES, normalizeScopes, verifyPkce } from "./oauth-policy"
 export type { McpScope } from "./oauth-policy"
@@ -140,7 +140,7 @@ export async function validateClientRedirect(clientId: string, redirectUri: stri
 
   if (!client) return null
   const redirectUris = Array.isArray(client.redirect_uris) ? client.redirect_uris : []
-  if (!redirectUris.includes(redirectUri)) return null
+  if (!redirectUris.some(registered => matchesRegisteredRedirect(registered, redirectUri))) return null
   return client
 }
 
@@ -151,7 +151,10 @@ export async function getMcpClient(clientId: string) {
       if (url.pathname === "/" || url.hash || url.username || url.password) return null
       const metadata = JSON.parse((await downloadMcpMedia(clientId, 32_768, 3)).toString("utf8"))
       const redirects = metadata.redirect_uris
-      if (metadata.client_id !== clientId || (metadata.token_endpoint_auth_method && metadata.token_endpoint_auth_method !== "none") || typeof metadata.client_name !== "string" || !Array.isArray(redirects) || !redirects.length || redirects.length > 10 || redirects.some(uri => typeof uri !== "string" || !validRedirectUri(uri, metadata.application_type))) return null
+      // Claude Code publishes native loopback callbacks without application_type.
+      const applicationType = metadata.application_type ??
+        (clientId === "https://claude.ai/oauth/claude-code-client-metadata" ? "native" : "web")
+      if (metadata.client_id !== clientId || (metadata.token_endpoint_auth_method && metadata.token_endpoint_auth_method !== "none") || typeof metadata.client_name !== "string" || !Array.isArray(redirects) || !redirects.length || redirects.length > 10 || redirects.some(uri => typeof uri !== "string" || !validRedirectUri(uri, applicationType))) return null
       return { client_id: clientId, client_name: metadata.client_name.slice(0, 120), redirect_uris: redirects as string[], token_endpoint_auth_method: "none", client_secret_hash: null }
     } catch { return null }
   }

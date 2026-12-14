@@ -44,6 +44,20 @@ export function validRedirectUri(value: string, applicationType = "web") {
   } catch { return false }
 }
 
+function loopbackWithoutPort(value: string) {
+  // Preserve the registered host, path and query exactly. Only the port can
+  // change for a native client listening on a temporary loopback port.
+  if (!validRedirectUri(value, "native")) return null
+  const match = /^(http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]))(?::\d+)?(\/[^#]*)$/.exec(value)
+  return match ? match[1] + match[2] : null
+}
+
+export function matchesRegisteredRedirect(registered: string, requested: string) {
+  if (registered === requested) return true
+  const loopback = loopbackWithoutPort(registered)
+  return loopback !== null && loopback === loopbackWithoutPort(requested)
+}
+
 export function requireResource(resource: string | null, expected: string) {
   if (resource !== expected) throw new Error("invalid_target")
   return expected

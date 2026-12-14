@@ -50,7 +50,18 @@ async function authorize(request: Request) {
     const expires = String(Date.now() + 600_000)
     const digest = hashToken(JSON.stringify([params.toString(), user.id, nonce, expires]))
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect UniCan</title><style>:root{color-scheme:light dark;font-family:system-ui;--background:Canvas;--foreground:CanvasText;--border:GrayText}body{margin:0;background:var(--background);color:var(--foreground)}main{max-width:32rem;margin:8vh auto;padding:2rem}h1{font-size:1.8rem}li{margin:.8rem 0}form{display:flex;gap:1rem;margin-top:2rem}button{font:inherit;padding:.8rem 1.2rem;border:1px solid var(--border);border-radius:.7rem;background:var(--background);color:var(--foreground);cursor:pointer}small{overflow-wrap:anywhere}</style></head><body><main><h1>Connect ${escape(String(client.client_name || "your assistant"))} to UniCan</h1><p>Continue as <strong>${escape(user.email || user.id)}</strong>.</p><p>This connection can:</p><ul>${scopes.map(scope => `<li>${escape(SCOPE_LABELS[scope])}</li>`).join("")}</ul><p>You can disconnect it from your assistant at any time.</p><small>Return to ${escape(new URL(redirectUri).host || redirectUri)}</small><form method="post"><input type="hidden" name="request" value="${escape(params.toString())}"><input type="hidden" name="nonce" value="${nonce}"><input type="hidden" name="expires" value="${expires}"><button name="decision" value="allow">Connect</button><button name="decision" value="deny">Cancel</button></form></main></body></html>`
-    const response = new NextResponse(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'", "referrer-policy": "no-referrer" } })
+    const callback = new URL(redirectUri)
+    const callbackSource = callback.origin === "null" ? callback.protocol : callback.origin
+    const response = new NextResponse(html, {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${callbackSource}; frame-ancestors 'none'; base-uri 'none'`,
+        // A cross-site callback gets no referrer. A same-origin browser form
+        // submission keeps its Origin header for the consent check above.
+        "referrer-policy": "same-origin",
+      },
+    })
     response.cookies.set(CONSENT_COOKIE, digest, { path: "/oauth/authorize", maxAge: 600, sameSite: "strict", secure: url.protocol === "https:", httpOnly: true })
     return response
   }
