@@ -919,7 +919,7 @@ function ImagePageContent() {
     try {
 
       if (studio) {
-        const job = await studio.generate(capturedPrompt, {images:[...referenceImagesForRequest,...chipImageUrls.filter(url=>!manualRefUrls.includes(url)).map(url=>({url}))]})
+        const job = await studio.generate(capturedPrompt, {images:[...referenceImagesForRequest,...chipImageUrls.filter(url=>!manualRefUrls.includes(url)).map(url=>({url}))]}, enhancePrompt)
         setPendingRequests(current=>removeSlotByClientId(current,clientRequestId))
         markCompleted((job.outputs??[]).map(output=>output.id))
         void refreshGenerationTasks()
@@ -1151,17 +1151,18 @@ function ImagePageContent() {
           selectedModel={selectedModel}
           onModelChange={setSelectedModel}
           showModelSelector={true}
-          imageModels={effectiveImageModels}
-          selectedAspectRatio={selectedAspectRatio}
-          onAspectRatioChange={setSelectedAspectRatio}
-          showAspectRatioSelector={!studio}
+          imageModels={studio ? effectiveImageModels.map(m=>m.identifier===selectedModel?studio.bindModel(m):m) : effectiveImageModels}
+          selectedAspectRatio={studio ? String(studio.values.aspect_ratio ?? "auto") : selectedAspectRatio}
+          onAspectRatioChange={studio ? value=>studio.update("aspect_ratio",value) : setSelectedAspectRatio}
+          showAspectRatioSelector={!studio || !!studio.ratios}
+          isReadyOverride={studio?.ready}
           creditOverride={studio?.credits}
-          hideEnhancePrompt={!!studio}
-          selectedNumImages={selectedNumImages}
-          onNumImagesChange={setSelectedNumImages}
-          showNumImagesSelector={!studio}
-          modelParameters={selectedModelParameters}
-          onModelParametersChange={setSelectedModelParameters}
+          hideEnhancePrompt={!!studio && !studio.needsText}
+          selectedNumImages={studio?.count ?? selectedNumImages}
+          onNumImagesChange={studio ? value=>studio.update("num_images",value):setSelectedNumImages}
+          showNumImagesSelector
+          modelParameters={studio?.nativeValues ?? selectedModelParameters}
+          onModelParametersChange={studio?.onParametersChange ?? setSelectedModelParameters}
           allowedAssetTypes={["image"]}
           customControlsEnd={studio?.controls ?? (
             <>

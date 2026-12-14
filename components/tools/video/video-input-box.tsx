@@ -179,6 +179,7 @@ interface VideoInputBoxProps {
   onInputAudioChange: (audio: AudioUploadValue | null) => void
   parameters: Record<string, unknown>
   onParametersChange: (params: Record<string, unknown>) => void
+  isReadyOverride?: boolean
   estimatedCredits?: number | null
   isGenerating: boolean
   /** Active jobs count for compact shimmer tiles (defaults to 1 while isGenerating when omitted). */
@@ -228,6 +229,7 @@ export function VideoInputBox({
   onInputAudioChange,
   parameters,
   onParametersChange,
+  isReadyOverride,
   estimatedCredits = null,
   isGenerating,
   activeGenerationCount,
@@ -622,7 +624,7 @@ export function VideoInputBox({
   }
 
   const isReady = React.useMemo(() => {
-    if (nativeStudio) return !!mergedPromptForReady || !!inputImage || !!inputVideo || hasRefChips || referenceImages.length > 0
+    if (isReadyOverride !== undefined) return isReadyOverride
     if (isGenjutsu) {
       return referenceImages.length > 0 && !!inputVideo
     }
@@ -677,7 +679,7 @@ export function VideoInputBox({
     }
     return mergedPromptForReady.length > 0 || hasRefChips
   }, [
-    nativeStudio,
+    isReadyOverride,
     isGenjutsu,
     isMotionCopyModel,
     isLipsyncModel,

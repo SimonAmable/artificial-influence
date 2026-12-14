@@ -245,6 +245,8 @@ import { productLogo } from "@/lib/product/branding"
 
 /** Icon shown next to TTS model options (brand logo for Inworld, Gemini mark for Google). */
 export function getAudioModelIconSrc(modelId?: string | null) {
+  if (modelId?.startsWith("bytedance/")) return "/ai_icons/bytedance-color.svg"
+  if (modelId?.startsWith("alibaba/qwen-audio")) return "/ai_icons/qwen.svg"
   const provider = getAudioProviderForModel(modelId)
   if (provider === "google") return "/ai_icons/gemini-color.svg"
   if (provider === "qwen") return "/ai_icons/qwen.svg"

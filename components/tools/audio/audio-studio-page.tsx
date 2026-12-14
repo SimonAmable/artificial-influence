@@ -367,7 +367,7 @@ function DockPromptPanel({
               <SelectGroup>
                 <SelectLabel>Current</SelectLabel>
                 {mode==="voiceover"&&speechModels.map(model=>(
-                  <SelectItem key={model.id} value={model.id}>{model.name}</SelectItem>
+                  <SelectItem key={model.id} value={model.id}><AudioModelOptionLabel modelId={model.id}>{model.name}</AudioModelOptionLabel></SelectItem>
                 ))}
                 {AUDIO_MODEL_OPTIONS.filter((option) => option.group === "Current").map(
                   (option) => (
@@ -774,6 +774,13 @@ export function AudioStudioPage() {
 
   const previewAudioRef = React.useRef<HTMLAudioElement | null>(null)
   const studio=useStudioMode(mode==="voiceover"?modelId:null,script)
+  const voiceOptions=studio?.voice?.choices
+  const voiceModel=studio?.mode.name
+  const catalog=React.useMemo<AudioVoice[]|undefined>(()=>voiceOptions?.map(choice=>{
+    const voiceId=String(choice)
+    return {voiceId,displayName:voiceId.replace(/_v3\.1$/,"").replaceAll("_"," "),description:voiceModel??"",langCode:"",source:"SYSTEM",tags:[],model:voiceModel}
+  }),[voiceOptions,voiceModel])
+  const activeVoiceId=studio?.voice ? String(studio.values.voice) : voiceId
   const provider = getAudioProviderForModel(modelId)
   const previousProviderRef = React.useRef<AudioProvider>(
     deepLink?.provider ?? provider,
@@ -824,20 +831,30 @@ export function AudioStudioPage() {
       try {
         const [audioResponse, lipsyncResponse] = await Promise.all([
           fetch(`/api/generations?type=audio&limit=${AUDIO_LIMIT}`),
-          fetch(`/api/generations?type=video&tool=lipsync&limit=${LIPSYNC_LIMIT}`),
+          fetch(
+            `/api/generations?type=video&tool=lipsync&limit=${LIPSYNC_LIMIT}`,
+          ),
         ])
 
         if (!cancelled && audioResponse.ok) {
-          const data = (await audioResponse.json()) as { generations?: GenerationRecord[] }
+          const data = (await audioResponse.json()) as {
+            generations?: GenerationRecord[]
+          }
           setAudioHistory(
-            normalizeAudioHistory(Array.isArray(data.generations) ? data.generations : [])
+            normalizeAudioHistory(
+              Array.isArray(data.generations) ? data.generations : [],
+            ),
           )
         }
 
         if (!cancelled && lipsyncResponse.ok) {
-          const data = (await lipsyncResponse.json()) as { generations?: GenerationRecord[] }
+          const data = (await lipsyncResponse.json()) as {
+            generations?: GenerationRecord[]
+          }
           setChangeVoiceHistory(
-            normalizeVideoHistory(Array.isArray(data.generations) ? data.generations : [])
+            normalizeVideoHistory(
+              Array.isArray(data.generations) ? data.generations : [],
+            ),
           )
         }
       } catch (historyError) {
@@ -935,7 +952,9 @@ export function AudioStudioPage() {
       }
 
       if (!response.ok) {
-        throw new Error(data.error || data.message || "Could not enhance this script")
+        throw new Error(
+          data.error || data.message || "Could not enhance this script",
+        )
       }
 
       if (!data.text?.trim()) {
@@ -944,10 +963,16 @@ export function AudioStudioPage() {
 
       setScript(data.text.slice(0, MAX_AUDIO_SCRIPT_CHARACTERS))
       if (provider === "google") {
-        if (typeof data.languageCode === "string" && data.languageCode.trim().length > 0) {
+        if (
+          typeof data.languageCode === "string" &&
+          data.languageCode.trim().length > 0
+        ) {
           setLanguageCode(data.languageCode.trim())
         }
-        if (typeof data.stylePrompt === "string" && data.stylePrompt.trim().length > 0) {
+        if (
+          typeof data.stylePrompt === "string" &&
+          data.stylePrompt.trim().length > 0
+        ) {
           setStylePrompt(data.stylePrompt)
         }
         toast.success("Script and style optimized for Gemini TTS")
@@ -956,7 +981,9 @@ export function AudioStudioPage() {
       }
     } catch (enhanceError) {
       const message =
-        enhanceError instanceof Error ? enhanceError.message : "Could not enhance this script"
+        enhanceError instanceof Error
+          ? enhanceError.message
+          : "Could not enhance this script"
       setError(message)
       toast.error(message)
     } finally {
@@ -975,33 +1002,53 @@ export function AudioStudioPage() {
 
   const handleGenerate = React.useCallback(async () => {
     const trimmedScript = script.trim()
-    if(studio){
+    if (studio) {
       setIsGenerating(true)
       setError(null)
       setStatusMessage("Processing…")
-      try{
-        const job=await studio.generate()
-        const items=(job.outputs??[]).filter(item=>item.type==="audio").map(item=>({...item,prompt:trimmedScript||studio.mode.mode,createdAt:new Date().toISOString(),model:studio.mode.name}))
-        setAudioHistory(prev=>mergeUniqueById(prev,items))
-        const video=job.outputs?.find(item=>item.type==="video")
-        if(video) toast.success("Translated video saved in Video History",{action:{label:"Open",onClick:()=>window.open(video.url,"_blank","noopener,noreferrer")}})
-      }catch(e){
-        const message=e instanceof Error?e.message:"Audio generation failed"
+      try {
+        const job = await studio.generate()
+        const items = (job.outputs ?? [])
+          .filter((item) => item.type === "audio")
+          .map((item) => ({
+            ...item,
+            prompt: trimmedScript || studio.mode.mode,
+            createdAt: new Date().toISOString(),
+            model: studio.mode.name,
+          }))
+        setAudioHistory((prev) => mergeUniqueById(prev, items))
+        const video = job.outputs?.find((item) => item.type === "video")
+        if (video)
+          toast.success("Translated video saved in Video History", {
+            action: {
+              label: "Open",
+              onClick: () =>
+                window.open(video.url, "_blank", "noopener,noreferrer"),
+            },
+          })
+      } catch (e) {
+        const message =
+          e instanceof Error ? e.message : "Audio generation failed"
         setError(message)
         toast.error(message)
-      }finally{setIsGenerating(false);setStatusMessage(null)}
+      } finally {
+        setIsGenerating(false)
+        setStatusMessage(null)
+      }
       return
     }
     if (!trimmedScript) {
       setError(
         mode === "voiceover"
           ? "Write a script to generate audio."
-          : "Write a script to create the replacement voice."
+          : "Write a script to create the replacement voice.",
       )
       return
     }
     if (trimmedScript.length > MAX_AUDIO_SCRIPT_CHARACTERS) {
-      setError(`Audio scripts are limited to ${MAX_AUDIO_SCRIPT_CHARACTERS} characters.`)
+      setError(
+        `Audio scripts are limited to ${MAX_AUDIO_SCRIPT_CHARACTERS} characters.`,
+      )
       return
     }
 
@@ -1017,7 +1064,9 @@ export function AudioStudioPage() {
 
     setIsGenerating(true)
     setStatusMessage(
-      mode === "voiceover" ? "Generating voiceover..." : "Generating replacement voice..."
+      mode === "voiceover"
+        ? "Generating voiceover..."
+        : "Generating replacement voice...",
     )
     setError(null)
 
@@ -1029,22 +1078,27 @@ export function AudioStudioPage() {
           setStatusMessage("Uploading audio references...")
           const uploads = await Promise.all(
             seedSettings.referenceAudios.map((file) =>
-              uploadFileToSupabase(file, "seed-audio-references")
-            )
+              uploadFileToSupabase(file, "seed-audio-references"),
+            ),
           )
           seedAudioUrls = uploads
-            .filter((upload): upload is NonNullable<typeof upload> => Boolean(upload))
+            .filter((upload): upload is NonNullable<typeof upload> =>
+              Boolean(upload),
+            )
             .map((upload) => upload.url)
           if (seedAudioUrls.length !== seedSettings.referenceAudios.length) {
-            throw new Error("One or more audio references could not be uploaded.")
+            throw new Error(
+              "One or more audio references could not be uploaded.",
+            )
           }
         } else if (seedSettings.referenceImage) {
           setStatusMessage("Uploading image reference...")
           const upload = await uploadFileToSupabase(
             seedSettings.referenceImage,
-            "seed-audio-images"
+            "seed-audio-images",
           )
-          if (!upload) throw new Error("The image reference could not be uploaded.")
+          if (!upload)
+            throw new Error("The image reference could not be uploaded.")
           seedImageUrl = upload.url
         }
         setStatusMessage("Generating audio...")
@@ -1056,7 +1110,8 @@ export function AudioStudioPage() {
         body: JSON.stringify({
           provider,
           text: trimmedScript,
-          voice: provider === "fal" ? seedSettings.voice.trim() || voiceId : voiceId,
+          voice:
+            provider === "fal" ? seedSettings.voice.trim() || voiceId : voiceId,
           model: modelId,
           stylePrompt: provider === "google" ? stylePrompt : undefined,
           languageCode: provider === "google" ? languageCode : undefined,
@@ -1064,12 +1119,14 @@ export function AudioStudioPage() {
           styleInstruction: provider === "qwen" ? styleInstruction : undefined,
           audioUrls: provider === "fal" ? seedAudioUrls : undefined,
           imageUrl: provider === "fal" ? seedImageUrl : undefined,
-          outputFormat: provider === "fal" ? seedSettings.outputFormat : undefined,
+          outputFormat:
+            provider === "fal" ? seedSettings.outputFormat : undefined,
           sampleRate: provider === "fal" ? seedSettings.sampleRate : undefined,
           speed: provider === "fal" ? seedSettings.speed : undefined,
           volume: provider === "fal" ? seedSettings.volume : undefined,
           pitch: provider === "fal" ? seedSettings.pitch : undefined,
-          multilingual: provider === "fal" ? seedSettings.multilingual : undefined,
+          multilingual:
+            provider === "fal" ? seedSettings.multilingual : undefined,
         }),
       })
 
@@ -1080,7 +1137,9 @@ export function AudioStudioPage() {
       }
 
       if (!audioResponse.ok) {
-        throw new Error(audioData.error || audioData.message || "Failed to generate audio")
+        throw new Error(
+          audioData.error || audioData.message || "Failed to generate audio",
+        )
       }
 
       const generatedAudioUrl = audioData.audio?.url
@@ -1105,7 +1164,7 @@ export function AudioStudioPage() {
       setStatusMessage("Uploading reference video...")
       const uploadedVideo = await uploadFileToSupabase(
         referenceVideo!.file,
-        "audio-change-voice-videos"
+        "audio-change-voice-videos",
       )
       if (!uploadedVideo) {
         throw new Error("Failed to upload the reference video.")
@@ -1132,7 +1191,7 @@ export function AudioStudioPage() {
         throw new Error(
           lipsyncData.error ||
             lipsyncData.message ||
-            "Failed to create the voice-changed video"
+            "Failed to create the voice-changed video",
         )
       }
 
@@ -1152,8 +1211,15 @@ export function AudioStudioPage() {
       setStatusMessage(null)
       toast.success("Voice change video generated")
     } catch (generationError) {
-      const message = generationError instanceof Error ? generationError.message : "Generation failed"
-      if (tryShowContentModerationToast(message, generationError, { toastId: "audio-moderation-error" })) {
+      const message =
+        generationError instanceof Error
+          ? generationError.message
+          : "Generation failed"
+      if (
+        tryShowContentModerationToast(message, generationError, {
+          toastId: "audio-moderation-error",
+        })
+      ) {
         setError(toUserFacingGenerationError(message))
       } else {
         setError(message)
@@ -1178,7 +1244,7 @@ export function AudioStudioPage() {
     voiceId,
   ])
 
-  const canGenerate = studio ? (!studio.needsText || !!script.trim()) :
+  const canGenerate = studio ? studio.ready :
     script.trim().length > 0 &&
     script.trim().length <= MAX_AUDIO_SCRIPT_CHARACTERS &&
     voiceId.trim().length > 0 &&
@@ -1192,6 +1258,59 @@ export function AudioStudioPage() {
   const heroEyebrow = mode === "voiceover" ? "Audio" : "Change Voice"
   const results = mode === "voiceover" ? audioHistory : changeVoiceHistory
   const hasResults = results.length > 0
+
+  const renderVoiceSelector = (mobile:boolean) => (studio && !studio.voice ? <div className="flex h-full min-w-0 flex-col justify-center rounded-2xl border bg-background/50 p-3">{studio.controls}</div> : <AudioVoiceSelector
+                     key={`${provider}-${voiceCatalogVersion}`}
+                     provider={provider}
+                    className="flex h-full min-h-0 flex-1 flex-col gap-0"
+                    catalog={catalog}
+                    value={activeVoiceId}
+                    onSelectedVoiceChange={setSelectedVoice}
+                     onValueChange={(nextVoiceId) => {
+                      if (studio) studio.update("voice",nextVoiceId)
+                      else setVoiceId(nextVoiceId)
+                      if (error) setError(null)
+                     }}
+                     onCreateVoice={
+                       !studio && (provider === "qwen" || provider === "google" || provider === "fish")
+                         ? () => {
+                             setEditingPrivateVoice(null)
+                             setShowPrivateVoiceDialog(true)
+                           }
+                         : undefined
+                     }
+                     onEditVoice={
+                       !studio && (provider === "qwen" || provider === "google" || provider === "fish")
+                         ? (voice) => {
+                             setEditingPrivateVoice(voice)
+                             setShowPrivateVoiceDialog(true)
+                           }
+                         : undefined
+                     }
+                    renderTrigger={({ disabled, selectedVoice: preset }) => (
+                      <div
+                        aria-disabled={disabled}
+                        className={cn(
+                          "flex h-full min-h-0 w-full min-w-0 flex-1 flex-col text-left",
+                          disabled ? "cursor-not-allowed opacity-70" : undefined
+                        )}
+                      >
+                        <VoicePresetCard
+                          provider={provider}
+                          voice={studio ? preset : selectedVoice}
+                          voiceId={activeVoiceId}
+                          showPreviewButton={!studio}
+                          previewing={isVoicePreviewPlaying}
+                          onPreviewToggle={() => {
+                            void handlePreviewToggle()
+                          }}
+                          compact
+                          minimalist={mobile}
+                          fillHeight
+                        />
+                      </div>
+                    )}
+                  />)
 
   const renderDockPromptPanel = () => (
     <DockPromptPanel
@@ -1340,54 +1459,7 @@ export function AudioStudioPage() {
                   {renderDockPromptPanel()}
                 </div>
                 <div className="flex h-full min-h-0 min-w-0 flex-col">
-                   {studio ? <div className="flex h-full min-w-0 flex-col justify-center rounded-2xl border bg-background/50 p-3">{studio.voice??studio.controls}</div> : <AudioVoiceSelector
-                     key={`desktop-${provider}-${voiceCatalogVersion}`}
-                     provider={provider}
-                    className="flex h-full min-h-0 flex-1 flex-col gap-0"
-                    value={voiceId}
-                    onSelectedVoiceChange={setSelectedVoice}
-                     onValueChange={(nextVoiceId) => {
-                      setVoiceId(nextVoiceId)
-                      if (error) setError(null)
-                     }}
-                     onCreateVoice={
-                       provider === "qwen" || provider === "google" || provider === "fish"
-                         ? () => {
-                             setEditingPrivateVoice(null)
-                             setShowPrivateVoiceDialog(true)
-                           }
-                         : undefined
-                     }
-                     onEditVoice={
-                       provider === "qwen" || provider === "google" || provider === "fish"
-                         ? (voice) => {
-                             setEditingPrivateVoice(voice)
-                             setShowPrivateVoiceDialog(true)
-                           }
-                         : undefined
-                     }
-                    renderTrigger={({ disabled }) => (
-                      <div
-                        aria-disabled={disabled}
-                        className={cn(
-                          "flex h-full min-h-0 w-full min-w-0 flex-1 flex-col text-left",
-                          disabled ? "cursor-not-allowed opacity-70" : undefined
-                        )}
-                      >
-                        <VoicePresetCard
-                          provider={provider}
-                          voice={selectedVoice}
-                          voiceId={voiceId}
-                          previewing={isVoicePreviewPlaying}
-                          onPreviewToggle={() => {
-                            void handlePreviewToggle()
-                          }}
-                          compact
-                          fillHeight
-                        />
-                      </div>
-                    )}
-                  />}
+                   {renderVoiceSelector(false)}
                 </div>
                 <Button
                   onClick={() => {
@@ -1431,55 +1503,7 @@ export function AudioStudioPage() {
                 </div>
                 <div className="flex items-stretch gap-2">
                   <div className="flex min-h-[104px] min-w-0 flex-1 basis-0 flex-col">
-                     {studio ? <div className="flex h-full min-w-0 flex-col justify-center rounded-2xl border bg-background/50 p-3">{studio.voice??studio.controls}</div> : <AudioVoiceSelector
-                       key={`mobile-${provider}-${voiceCatalogVersion}`}
-                       provider={provider}
-                      className="flex h-full min-h-0 flex-1 flex-col gap-0"
-                      value={voiceId}
-                      onSelectedVoiceChange={setSelectedVoice}
-                       onValueChange={(nextVoiceId) => {
-                        setVoiceId(nextVoiceId)
-                        if (error) setError(null)
-                       }}
-                       onCreateVoice={
-                         provider === "qwen" || provider === "google" || provider === "fish"
-                           ? () => {
-                               setEditingPrivateVoice(null)
-                               setShowPrivateVoiceDialog(true)
-                             }
-                           : undefined
-                       }
-                       onEditVoice={
-                         provider === "qwen" || provider === "google" || provider === "fish"
-                           ? (voice) => {
-                               setEditingPrivateVoice(voice)
-                               setShowPrivateVoiceDialog(true)
-                             }
-                           : undefined
-                       }
-                      renderTrigger={({ disabled }) => (
-                        <div
-                          aria-disabled={disabled}
-                          className={cn(
-                            "flex h-full min-h-0 w-full min-w-0 flex-1 flex-col text-left",
-                            disabled ? "cursor-not-allowed opacity-70" : undefined
-                          )}
-                        >
-                          <VoicePresetCard
-                            provider={provider}
-                            voice={selectedVoice}
-                            voiceId={voiceId}
-                            previewing={isVoicePreviewPlaying}
-                            onPreviewToggle={() => {
-                              void handlePreviewToggle()
-                            }}
-                            compact
-                            minimalist
-                            fillHeight
-                          />
-                        </div>
-                      )}
-                    />}
+                     {renderVoiceSelector(true)}
                   </div>
                   <Button
                     onClick={() => {

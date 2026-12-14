@@ -1,5 +1,16 @@
 "use client"
 import { useState } from "react"
+import type {
+  Model,
+  ModelInputValues,
+  ParameterDefinition,
+} from "@/lib/types/models"
+import { influencerControlPillClassName } from "@/components/tools/influencer/animated-control-item"
+import {
+  PromptControlMenuContent,
+  PromptControlMenuGroup,
+  PromptControlMenuItem,
+} from "@/components/tools/influencer/prompt-control-menu"
 import { ChevronDown, SlidersHorizontal, Paperclip } from "lucide-react"
 import { toast } from "sonner"
 import {
@@ -7,13 +18,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectTrigger } from "@/components/ui/select"
 import { uploadFileToSupabase } from "@/lib/canvas/upload-helpers"
 import {
   isFile,
@@ -39,18 +44,10 @@ const title = (key: string) =>
     .replace(/[-_]/g, " ")
     .replace(/^./, (v) => v.toUpperCase())
 const pill =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-background/60 px-3 text-xs font-medium hover:bg-accent"
+  influencerControlPillClassName +
+  " inline-flex gap-1.5 items-center justify-center"
 const control =
   "mt-1 block w-full rounded-xl border border-border bg-background p-2 text-sm text-foreground"
-const primary = [
-  "resolution",
-  "image_size",
-  "aspect_ratio",
-  "duration",
-  "num_images",
-  "task",
-  "series_amount",
-]
 const short: Record<string, string> = {
   "reference-to-video": "References",
   "image-to-video": "Frames",
@@ -97,7 +94,7 @@ async function storeAttachment(item: Attachment | File) {
   if (!result) throw new Error("Reference upload failed. Please try again.")
   return result.url
 }
-async function run(mode: Mode, values: Inputs) {
+async function run(mode: Mode, values: Inputs, enhance: boolean) {
   const input = { ...values }
   for (const f of mode.fields) {
     const value = input[f.key]
@@ -119,7 +116,7 @@ async function run(mode: Mode, values: Inputs) {
   const response = await fetch("/api/media-modes", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mode: mode.id, input }),
+    body: JSON.stringify({ mode: mode.id, input, enhance }),
   })
   const data = await response.json()
   if (!response.ok) throw new Error(data.error || "Generation failed.")
@@ -235,31 +232,151 @@ export function useStudioMode(
   const active = fields.filter(
     (f) => !["text", "prompt"].includes(f.key) && visible(f, values),
   )
-  const hiddenFile = (f: Field) =>
-    mode.kind !== "audio" &&
-    ["image_url", "start_image_url", "end_image_url"].includes(f.key)
-  const quick = active
-    .map((f) =>
-      ["num_images", "duration", "series_amount"].includes(f.key) &&
-      f.type === "integer" &&
-      f.min != null &&
-      f.max != null
-        ? {
-            ...f,
-            choices: Array.from(
-              { length: f.max - f.min + 1 },
-              (_, i) => i + f.min!,
-            ),
-          }
-        : f,
+  const ratios = active
+    .find((f) => f.key === "aspect_ratio")
+    ?.choices?.map(String)
+  const maxImages = active.find((f) => f.key === "num_images")?.max
+  const video = mode.kind === "video"
+  const native: ParameterDefinition[] = []
+  const nativeValues: ModelInputValues = {}
+  // Translate the active endpoint into the parameter types the existing studio controls use.
+  for (const key of video
+    ? [
+        "duration",
+        "resolution",
+        "aspect_ratio",
+        "generate_audio",
+        "audio",
+        "task",
+      ]
+    : ["resolution", "image_size"]) {
+    const field = active.find((f) => f.key === key)
+    if (!field) continue
+    const name = key === "audio" ? "generate_audio" : key
+    const label = title(name)
+    if (key === "duration") {
+      const duration = Number(values[key])
+      native.push({
+        name,
+        label,
+        type: "number",
+        ui_type: "select",
+        enum: field.choices?.map(Number),
+        min: field.min,
+        max: field.max,
+        default: duration,
+      })
+      nativeValues[name] = duration
+    } else if (field.type === "boolean") {
+      native.push({
+        name,
+        label,
+        type: "boolean",
+        ui_type: "switch",
+        default: !!values[key],
+      })
+      nativeValues[name] = !!values[key]
+    } else if (field.choices) {
+      native.push({
+        name,
+        label,
+        type: "string",
+        ui_type: "select",
+        enum: field.choices.map(String),
+        default: String(values[key] ?? ""),
+        affects_pricing: !video,
+      })
+      nativeValues[name] = String(values[key] ?? "")
+    }
+  }
+  function onParametersChange(next: Inputs) {
+    const patch: Inputs = {}
+    for (const param of native) {
+      if (
+        !(param.name in next) ||
+        next[param.name] === nativeValues[param.name]
+      )
+        continue
+      const key =
+        param.name === "generate_audio" && "audio" in values
+          ? "audio"
+          : param.name
+      const field = fields.find((f) => f.key === key)
+      patch[key] =
+        field?.choices?.find((v) => String(v) === String(next[param.name])) ??
+        next[param.name]
+    }
+    setState({ owner: base!.id, choice, settings: { ...settings, ...patch } })
+  }
+  function bindModel(model: Model): Model {
+    const resolutions = active.find((f) => f.key === "resolution")?.choices
+    return {
+      ...model,
+      aspect_ratios: ratios,
+      max_images: maxImages,
+      parameters: {
+        parameters: [
+          ...model.parameters.parameters.filter((p) =>
+            [
+              "image",
+              "first_frame_image",
+              "last_frame",
+              "last_frame_image",
+            ].includes(p.name),
+          ),
+          ...native,
+        ],
+      },
+      pricing_config: !resolutions
+        ? null
+        : video
+          ? {
+              strategy: "per_second",
+              defaultCreditsPerSecond: quote(mode, { ...values, duration: 1 }),
+              tiers: resolutions.map((resolution) => ({
+                match: { resolution: String(resolution) },
+                creditsPerSecond: quote(mode, {
+                  ...values,
+                  resolution,
+                  duration: 1,
+                }),
+              })),
+            }
+          : {
+              strategy: "tiered_per_output",
+              defaultCredits: quote(mode, { ...values, num_images: 1 }),
+              dimensions: [
+                {
+                  parameter: "resolution",
+                  values: Object.fromEntries(
+                    resolutions.map((r) => [
+                      String(r).toLowerCase(),
+                      quote(mode, { ...values, resolution: r, num_images: 1 }),
+                    ]),
+                  ),
+                },
+              ],
+            },
+    }
+  }
+  const more = active.filter((f) => {
+    if (
+      mode.kind !== "audio" &&
+      [
+        "image_url",
+        "start_image_url",
+        "end_image_url",
+        "image_urls",
+        "reference_image_urls",
+        "num_images",
+        "aspect_ratio",
+        "voice",
+      ].includes(f.key)
     )
-    .filter((f) => primary.includes(f.key) && f.choices)
-  const more = active.filter(
-    (f) =>
-      !quick.some((q) => q.key === f.key) &&
-      !hiddenFile(f) &&
-      f.key !== "voice",
-  )
+      return false
+    if (video && (f.key === "video_url" || f.key === "audio")) return false
+    return f.key !== "voice" && !native.some((p) => p.name === f.key)
+  })
   const credits = quote(mode, estimate)
   const fileCount = more.filter(isFile).filter((f) => settings[f.key]).length
   const render = (f: Field) => {
@@ -393,7 +510,7 @@ export function useStudioMode(
     </Popover>
   ) : null
   const modeSelect =
-    options.length > 1 ? (
+    options.length > (mode.kind === "image" ? 2 : 1) ? (
       <Select
         value={choice || (mode.kind === "audio" ? base.id : "auto")}
         onValueChange={selectMode}
@@ -403,23 +520,28 @@ export function useStudioMode(
           className={pill}
           hideChevron
         >
-          {choice
+          {choice || mode.kind === "audio"
             ? (short[mode.mode] ?? title(mode.mode))
-            : mode.kind === "audio"
-              ? title(mode.mode)
-              : "Auto · " + (short[mode.mode] ?? title(mode.mode))}
+            : "Auto · " + (short[mode.mode] ?? title(mode.mode))}
           <ChevronDown size={12} />
         </SelectTrigger>
-        <SelectContent>
-          {mode.kind !== "audio" && (
-            <SelectItem value="auto">Auto from attachments</SelectItem>
-          )}
-          {options.map((m) => (
-            <SelectItem key={m.id} value={m.id}>
-              {title(m.mode)}
-            </SelectItem>
-          ))}
-        </SelectContent>
+        <PromptControlMenuContent>
+          <PromptControlMenuGroup label="Mode">
+            {mode.kind !== "audio" && (
+              <PromptControlMenuItem
+                value="auto"
+                label="Auto from attachments"
+              />
+            )}
+            {options.map((m) => (
+              <PromptControlMenuItem
+                key={m.id}
+                value={m.id}
+                label={title(m.mode)}
+              />
+            ))}
+          </PromptControlMenuGroup>
+        </PromptControlMenuContent>
       </Select>
     ) : null
   const controls = (
@@ -431,34 +553,6 @@ export function useStudioMode(
       }
     >
       {modeSelect}
-      {quick.map((f) => (
-        <Select
-          key={f.key}
-          value={String(values[f.key] ?? "")}
-          onValueChange={(v) =>
-            update(
-              f.key,
-              f.choices?.find((c) => String(c) === v),
-            )
-          }
-        >
-          <SelectTrigger className={pill} aria-label={title(f.key)} hideChevron>
-            <SelectValue placeholder={title(f.key)} />
-          </SelectTrigger>
-          <SelectContent>
-            {f.choices!.map((c) => (
-              <SelectItem key={c} value={String(c)}>
-                {String(c)}
-                {f.key === "duration"
-                  ? "s"
-                  : f.key === "num_images" || f.key === "series_amount"
-                    ? "×"
-                    : ""}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      ))}
       {settingsControl}
     </div>
   )
@@ -466,15 +560,35 @@ export function useStudioMode(
     mode,
     credits,
     controls,
-    voice: voice ? render(voice) : null,
-    settingsControl,
+    voice,
+    values,
+    update,
+    bindModel,
+    nativeValues,
+    onParametersChange,
+    ratios,
+    ready:
+      fields.every(
+        (f) =>
+          !f.required || (estimate[f.key] != null && estimate[f.key] !== ""),
+      ) &&
+      (mode.mode !== "reference-to-video" ||
+        !!(
+          estimate.image_urls ||
+          estimate.video_urls ||
+          estimate.reference_image_urls ||
+          estimate.reference_video_urls ||
+          (mode.name.startsWith("FLUX") && estimate.audio_urls)
+        )) &&
+      (!["editing", "extension"].includes(String(estimate.task)) ||
+        !!estimate.video_urls),
     count: Number(estimate.num_images ?? 1),
     needsText: fields.some(
       (f) => ["prompt", "text"].includes(f.key) && f.required,
     ),
-    async generate(prompt = text, attachments = refs) {
+    async generate(prompt = text, attachments = refs, enhance = false) {
       const { actual, input } = prepare(prompt, attachments)
-      return run(actual, input)
+      return run(actual, input, enhance)
     },
   }
 }

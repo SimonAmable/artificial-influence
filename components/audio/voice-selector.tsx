@@ -37,6 +37,7 @@ import {
 import { cn } from "@/lib/utils"
 
 interface AudioVoiceSelectorProps {
+  catalog?: AudioVoice[]
   provider: AudioProvider
   value: string
   onValueChange: (voiceId: string) => void
@@ -87,6 +88,7 @@ function groupVoicesBySource(voices: AudioVoice[]) {
 }
 
 export function AudioVoiceSelector({
+  catalog,
   provider,
   value,
   onValueChange,
@@ -197,10 +199,16 @@ export function AudioVoiceSelector({
       }
     }
 
-    void loadVoices()
+    if (catalog) {
+      setVoices(catalog)
+      setError(null)
+      setIsLoading(false)
+    } else {
+      void loadVoices()
+    }
 
     return () => controller.abort()
-  }, [provider, value])
+  }, [provider, value, catalog])
 
   const filteredVoices = React.useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
@@ -340,7 +348,7 @@ export function AudioVoiceSelector({
           )}
         </VoiceSelectorTrigger>
         <VoiceSelectorContent
-          title={`Select ${getAudioProviderLabel(provider)} voice`}
+          title={`Select ${catalog?.[0]?.model ?? getAudioProviderLabel(provider)} voice`}
         >
           <VoiceSelectorInput
             onChange={(event) => setQuery(event.target.value)}
@@ -383,7 +391,7 @@ export function AudioVoiceSelector({
                         onSelect={() => onValueChange(voice.voiceId)}
                         value={voice.voiceId}
                       >
-                        <VoiceSelectorPreview
+                        {!catalog && <VoiceSelectorPreview
                           aria-label={`Preview ${voice.displayName}`}
                           className={
                             !voice.previewAudioUrl
@@ -396,7 +404,7 @@ export function AudioVoiceSelector({
                             void handlePreviewToggle(voice)
                           }}
                           playing={previewingVoiceId === voice.voiceId}
-                        />
+                        />}
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <VoiceSelectorName className="truncate">

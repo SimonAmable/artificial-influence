@@ -1698,7 +1698,7 @@ function VideoPageContent() {
                     onPromptChange={setPrompt}
                     negativePromptValue={negativePrompt}
                     onNegativePromptChange={setNegativePrompt}
-                    selectedModel={selectedModel!}
+                    selectedModel={studio ? studio.bindModel(selectedModel!) : selectedModel!}
                     onModelChange={setSelectedModel}
                     inputImage={inputImage}
                     onInputImageChange={setInputImage}
@@ -1710,8 +1710,9 @@ function VideoPageContent() {
                     onInputVideoChange={setInputVideo}
                     inputAudio={inputAudio}
                     onInputAudioChange={setInputAudio}
-                    parameters={parameters}
-                    onParametersChange={setParameters}
+                    parameters={studio?.nativeValues ?? parameters}
+                    onParametersChange={studio?.onParametersChange ?? setParameters}
+                    isReadyOverride={studio?.ready}
                     estimatedCredits={studio?.credits ?? estimatedVideoCredits}
                     motionSwapMode={motionSwapMode}
                     onMotionSwapModeChange={setMotionSwapMode}
@@ -1759,7 +1760,7 @@ function VideoPageContent() {
                         onPromptChange={setPrompt}
                         negativePromptValue={negativePrompt}
                         onNegativePromptChange={setNegativePrompt}
-                        selectedModel={selectedModel!}
+                        selectedModel={studio ? studio.bindModel(selectedModel!) : selectedModel!}
                         onModelChange={setSelectedModel}
                         inputImage={inputImage}
                         onInputImageChange={setInputImage}
@@ -1771,8 +1772,9 @@ function VideoPageContent() {
                         onInputVideoChange={setInputVideo}
                         inputAudio={inputAudio}
                         onInputAudioChange={setInputAudio}
-                        parameters={parameters}
-                        onParametersChange={setParameters}
+                        parameters={studio?.nativeValues ?? parameters}
+                        onParametersChange={studio?.onParametersChange ?? setParameters}
+                        isReadyOverride={studio?.ready}
                         estimatedCredits={studio?.credits ?? estimatedVideoCredits}
                         motionSwapMode={motionSwapMode}
                         onMotionSwapModeChange={setMotionSwapMode}
@@ -1812,7 +1814,7 @@ function VideoPageContent() {
                     onPromptChange={setPrompt}
                     negativePromptValue={negativePrompt}
                     onNegativePromptChange={setNegativePrompt}
-                    selectedModel={selectedModel!}
+                    selectedModel={studio ? studio.bindModel(selectedModel!) : selectedModel!}
                     onModelChange={setSelectedModel}
                     inputImage={inputImage}
                     onInputImageChange={setInputImage}
@@ -1824,8 +1826,9 @@ function VideoPageContent() {
                     onInputVideoChange={setInputVideo}
                     inputAudio={inputAudio}
                     onInputAudioChange={setInputAudio}
-                    parameters={parameters}
-                    onParametersChange={setParameters}
+                    parameters={studio?.nativeValues ?? parameters}
+                    onParametersChange={studio?.onParametersChange ?? setParameters}
+                    isReadyOverride={studio?.ready}
                     estimatedCredits={studio?.credits ?? estimatedVideoCredits}
                     motionSwapMode={motionSwapMode}
                     onMotionSwapModeChange={setMotionSwapMode}

@@ -1,3 +1,4 @@
+import { enhancePrompt } from "@/lib/prompt-enhancement"
 import { fal } from "@fal-ai/client"
 import type { NextRequest } from "next/server"
 import { createServiceRoleClient } from "@/lib/supabase/service-role"
@@ -177,6 +178,16 @@ export async function POST(req: NextRequest) {
     return fail("Insufficient credits.", 402)
   try {
     fal.config({ credentials: process.env.FAL_KEY })
+    if (
+      mode.kind === "image" &&
+      body.enhance === true &&
+      typeof input.prompt === "string" &&
+      input.prompt
+    ) {
+      input.prompt = await enhancePrompt(input.prompt, "generate").catch(
+        () => input.prompt,
+      )
+    }
     const { request_id: requestId } = await fal.queue.submit(mode.id, { input })
     if (!requestId) throw new Error("No request ID")
     const saved = await db
