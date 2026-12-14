@@ -108,6 +108,7 @@ interface VideoModelParameterControlsProps {
   variant?: "page" | "toolbar" | "image"
   /** When true, show "Keep original sound" (e.g. Omni with reference video) */
   referenceVideoProvided?: boolean
+  resolutionCredits?: (resolution: string) => number
 }
 
 export function VideoModelParameterControls({
@@ -120,6 +121,7 @@ export function VideoModelParameterControls({
   className,
   variant = "page",
   referenceVideoProvided = false,
+  resolutionCredits,
 }: VideoModelParameterControlsProps) {
   const isToolbar = variant === "toolbar"
   const polished = variant === "image"
@@ -329,6 +331,14 @@ export function VideoModelParameterControls({
       }
 
       const usesPricingLabels = usesVideoPricingLabels(param)
+      const optionLabel = (option: string) => {
+        if (param.name === "resolution" && resolutionCredits) {
+          return `${option} (${resolutionCredits(option)} cr total)`
+        }
+        return usesPricingLabels
+          ? formatVideoPricingOptionLabel(selectedModel, param.name, option, parameters)
+          : option
+      }
 
       const select = (
         <Select
@@ -347,9 +357,7 @@ export function VideoModelParameterControls({
               <PromptControlMenuGroup label={param.label}>
                 {param.enum.map((option) => {
                   const optionValue = String(option)
-                  const pricingLabel = usesPricingLabels
-                    ? formatVideoPricingOptionLabel(selectedModel, param.name, optionValue, parameters)
-                    : optionValue
+                  const pricingLabel = optionLabel(optionValue)
                   const description =
                     usesPricingLabels && pricingLabel.includes("(")
                       ? pricingLabel.slice(pricingLabel.indexOf("(") + 1, -1)
@@ -375,14 +383,7 @@ export function VideoModelParameterControls({
             <SelectContent side="top">
               {param.enum.map((option) => (
                 <SelectItem key={String(option)} value={String(option)} className="text-xs">
-                  {usesPricingLabels
-                    ? formatVideoPricingOptionLabel(
-                        selectedModel,
-                        param.name,
-                        String(option),
-                        parameters,
-                      )
-                    : String(option)}
+                  {optionLabel(String(option))}
                 </SelectItem>
               ))}
             </SelectContent>

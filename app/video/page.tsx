@@ -1714,6 +1714,7 @@ function VideoPageContent() {
                     onParametersChange={studio?.onParametersChange ?? setParameters}
                     isReadyOverride={studio?.ready}
                     estimatedCredits={studio?.credits ?? estimatedVideoCredits}
+                    resolutionCredits={studio?.resolutionCredits}
                     motionSwapMode={motionSwapMode}
                     onMotionSwapModeChange={setMotionSwapMode}
                     estimatedSwapCredits={estimatedSwapCredits}
@@ -1776,6 +1777,7 @@ function VideoPageContent() {
                         onParametersChange={studio?.onParametersChange ?? setParameters}
                         isReadyOverride={studio?.ready}
                         estimatedCredits={studio?.credits ?? estimatedVideoCredits}
+                        resolutionCredits={studio?.resolutionCredits}
                         motionSwapMode={motionSwapMode}
                         onMotionSwapModeChange={setMotionSwapMode}
                         estimatedSwapCredits={estimatedSwapCredits}
@@ -1830,6 +1832,7 @@ function VideoPageContent() {
                     onParametersChange={studio?.onParametersChange ?? setParameters}
                     isReadyOverride={studio?.ready}
                     estimatedCredits={studio?.credits ?? estimatedVideoCredits}
+                    resolutionCredits={studio?.resolutionCredits}
                     motionSwapMode={motionSwapMode}
                     onMotionSwapModeChange={setMotionSwapMode}
                     estimatedSwapCredits={estimatedSwapCredits}

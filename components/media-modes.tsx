@@ -327,36 +327,23 @@ export function useStudioMode(
           ...native,
         ],
       },
-      pricing_config: !resolutions
+      pricing_config: !resolutions || video
         ? null
-        : video
-          ? {
-              strategy: "per_second",
-              defaultCreditsPerSecond: quote(mode, { ...values, duration: 1 }),
-              tiers: resolutions.map((resolution) => ({
-                match: { resolution: String(resolution) },
-                creditsPerSecond: quote(mode, {
-                  ...values,
-                  resolution,
-                  duration: 1,
-                }),
-              })),
-            }
-          : {
-              strategy: "tiered_per_output",
-              defaultCredits: quote(mode, { ...values, num_images: 1 }),
-              dimensions: [
-                {
-                  parameter: "resolution",
-                  values: Object.fromEntries(
-                    resolutions.map((r) => [
-                      String(r).toLowerCase(),
-                      quote(mode, { ...values, resolution: r, num_images: 1 }),
-                    ]),
-                  ),
-                },
-              ],
-            },
+        : {
+            strategy: "tiered_per_output",
+            defaultCredits: quote(mode, { ...values, num_images: 1 }),
+            dimensions: [
+              {
+                parameter: "resolution",
+                values: Object.fromEntries(
+                  resolutions.map((r) => [
+                    String(r).toLowerCase(),
+                    quote(mode, { ...values, resolution: r, num_images: 1 }),
+                  ]),
+                ),
+              },
+            ],
+          },
     }
   }
   const more = active.filter((f) => {
@@ -566,6 +553,8 @@ export function useStudioMode(
     bindModel,
     nativeValues,
     onParametersChange,
+    resolutionCredits: (resolution: string) =>
+      quote(mode, { ...estimate, resolution }),
     ratios,
     ready:
       fields.every(

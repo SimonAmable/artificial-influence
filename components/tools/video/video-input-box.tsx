@@ -181,6 +181,7 @@ interface VideoInputBoxProps {
   onParametersChange: (params: Record<string, unknown>) => void
   isReadyOverride?: boolean
   estimatedCredits?: number | null
+  resolutionCredits?: (resolution: string) => number
   isGenerating: boolean
   /** Active jobs count for compact shimmer tiles (defaults to 1 while isGenerating when omitted). */
   activeGenerationCount?: number
@@ -231,6 +232,7 @@ export function VideoInputBox({
   onParametersChange,
   isReadyOverride,
   estimatedCredits = null,
+  resolutionCredits,
   isGenerating,
   activeGenerationCount,
   onGenerate,
@@ -1426,6 +1428,7 @@ export function VideoInputBox({
         disabled={!allowOptionsDuringGeneration && isGenerating}
         variant="image"
         referenceVideoProvided={!!inputVideo || chipSlotInfo.referenceVideoSlotFromChip}
+        resolutionCredits={resolutionCredits}
         />
 
         {isMotionCopyModel ? (
