@@ -5,7 +5,6 @@ import {
   buildInviteUrl,
   displayInviteUrl,
   formatCreditsAsDollars,
-  friendBonusCredits,
   maskFriendName,
   normalizeInviteCode,
 } from "@/lib/referrals/shared"
@@ -29,12 +28,6 @@ test("credits show as dollars at 1 cent each", () => {
   assert.equal(formatCreditsAsDollars(500), "$5")
   assert.equal(formatCreditsAsDollars(10000), "$100")
   assert.equal(formatCreditsAsDollars(1050), "$10.50")
-})
-
-test("friend bonus is 10% rounded up, matching the SQL", () => {
-  assert.equal(friendBonusCredits(500), 50)
-  assert.equal(friendBonusCredits(2500), 250)
-  assert.equal(friendBonusCredits(5), 1)
 })
 
 test("friend names are masked", () => {

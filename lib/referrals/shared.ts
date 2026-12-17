@@ -1,7 +1,8 @@
 /** Invite-a-friend program rules. Keep in step with the referral SQL functions. */
 export const REFERRAL_YEARLY_LIMIT = 12
 export const REFERRAL_HOLD_DAYS = 14
-export const REFERRAL_FRIEND_BONUS_PERCENT = 10
+/** Free credits an invited friend gets when they sign up. Keep in step with claim_referral. */
+export const REFERRAL_SIGNUP_BONUS_CREDITS = 100
 
 /** Cookie set by /r/<code>, read once the visitor has an account. */
 export const REFERRAL_INVITE_COOKIE = "invite_code"
@@ -29,10 +30,6 @@ export function formatCreditsAsDollars(credits: number): string {
   return Number.isInteger(dollars)
     ? `$${dollars.toLocaleString("en-US")}`
     : `$${dollars.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-}
-
-export function friendBonusCredits(purchaseCredits: number): number {
-  return Math.ceil((purchaseCredits * REFERRAL_FRIEND_BONUS_PERCENT) / 100)
 }
 
 /** Shows enough of a friend to recognise them without exposing their email. */

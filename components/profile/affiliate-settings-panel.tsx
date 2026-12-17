@@ -7,7 +7,7 @@ import { Gift, HandCoins } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
-import { REFERRAL_FRIEND_BONUS_PERCENT, REFERRAL_YEARLY_LIMIT } from "@/lib/referrals/shared"
+import { REFERRAL_SIGNUP_BONUS_CREDITS, REFERRAL_YEARLY_LIMIT } from "@/lib/referrals/shared"
 
 export type AffiliateSettingsPanelProps = {
   variant?: "page" | "modal"
@@ -62,8 +62,8 @@ export function AffiliateSettingsPanel({
           Invite friends, get free credits
         </h3>
         <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
-          When a friend buys credits or subscribes, you get the same credits, for up to{" "}
-          {REFERRAL_YEARLY_LIMIT} friends a year. They get {REFERRAL_FRIEND_BONUS_PERCENT}% bonus credits.
+          Your friend gets {REFERRAL_SIGNUP_BONUS_CREDITS} free credits when they sign up. When they buy
+          credits or subscribe, you get the same credits, for up to {REFERRAL_YEARLY_LIMIT} friends a year.
         </p>
         <Button asChild className={cn("mt-5", isModal && "rounded-full")}>
           <Link href="/referrals" onClick={() => onCloseModal?.()}>

@@ -1,9 +1,10 @@
 "use client"
 
 import * as React from "react"
+import { toast } from "sonner"
 
 import { getStoredAffiliateRef } from "@/hooks/use-affiliate-ref"
-import { REFERRAL_INVITE_COOKIE } from "@/lib/referrals/shared"
+import { REFERRAL_INVITE_COOKIE, REFERRAL_SIGNUP_BONUS_CREDITS } from "@/lib/referrals/shared"
 import { createClient } from "@/lib/supabase/client"
 
 const AFFILIATE_SAVED_KEY = "ai_affiliate_ref_saved"
@@ -40,6 +41,11 @@ export function ReferralClaim() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ affiliateCode: affiliatePending ? affiliateCode : undefined }),
         })
+        const result = response.ok ? ((await response.json()) as { invite?: string | null }) : null
+        if (result?.invite === "claimed") {
+          window.dispatchEvent(new Event("credits-updated"))
+          toast.success(`You got ${REFERRAL_SIGNUP_BONUS_CREDITS} free credits from your friend's invite`)
+        }
         if (response.ok && affiliatePending) {
           try {
             localStorage.setItem(AFFILIATE_SAVED_KEY, userId)

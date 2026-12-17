@@ -16,7 +16,7 @@ import {
 import { isMcpOAuthContinuationPath } from "@/lib/mcp/oauth-login-state"
 import { currentProduct } from "@/lib/product/current"
 import { cn } from "@/lib/utils"
-import { REFERRAL_FRIEND_BONUS_PERCENT } from "@/lib/referrals/shared"
+import { REFERRAL_SIGNUP_BONUS_CREDITS, formatCreditsAsDollars } from "@/lib/referrals/shared"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
@@ -247,7 +247,8 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
                 </div>
                 {searchParams.get("invited") === "1" ? (
                   <p className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm text-foreground">
-                    A friend invited you. You get {REFERRAL_FRIEND_BONUS_PERCENT}% bonus credits on your first purchase.
+                    A friend invited you. You get {REFERRAL_SIGNUP_BONUS_CREDITS} free credits (
+                    {formatCreditsAsDollars(REFERRAL_SIGNUP_BONUS_CREDITS)}) when you sign up.
                   </p>
                 ) : null}
               </div>

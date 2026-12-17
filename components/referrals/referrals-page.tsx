@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { useReferralOverview } from "@/hooks/use-referral-overview"
 import {
-  REFERRAL_FRIEND_BONUS_PERCENT,
+  REFERRAL_SIGNUP_BONUS_CREDITS,
   REFERRAL_HOLD_DAYS,
   REFERRAL_STATUS_LABELS,
   REFERRAL_YEARLY_LIMIT,
@@ -24,14 +24,14 @@ import { cn } from "@/lib/utils"
 const STEPS = [
   { icon: LinkSimple, title: "Share your link", body: "Send it to friends who'd use the tools too." },
   {
-    icon: ShoppingBag,
-    title: "They buy credits",
-    body: `Their first credit pack or subscription gets ${REFERRAL_FRIEND_BONUS_PERCENT}% bonus credits.`,
+    icon: Gift,
+    title: "They get free credits",
+    body: `They get ${REFERRAL_SIGNUP_BONUS_CREDITS} free credits (${formatCreditsAsDollars(REFERRAL_SIGNUP_BONUS_CREDITS)}) when they sign up.`,
   },
   {
-    icon: Gift,
-    title: "You get the same",
-    body: `The credits they bought land in your account after ${REFERRAL_HOLD_DAYS} days.`,
+    icon: ShoppingBag,
+    title: "You get what they buy",
+    body: `When they buy credits or subscribe, the same credits land in your account after ${REFERRAL_HOLD_DAYS} days.`,
   },
 ]
 
@@ -119,6 +119,9 @@ export function ReferralsPage() {
       <section className="mt-8 space-y-2 text-sm text-muted-foreground">
         <h2 className="text-lg font-semibold text-foreground">Rules</h2>
         <ul className="list-disc space-y-1 pl-5">
+          <li>
+            Your friend gets {REFERRAL_SIGNUP_BONUS_CREDITS} free credits when they sign up through your link.
+          </li>
           <li>Only a friend&apos;s first purchase counts: a credit pack, or the first payment of a plan.</li>
           <li>You get the credits that purchase gives them, for up to {REFERRAL_YEARLY_LIMIT} friends each calendar year.</li>
           <li>Your reward is held for {REFERRAL_HOLD_DAYS} days and is cancelled if the purchase is refunded.</li>

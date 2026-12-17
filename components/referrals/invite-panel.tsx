@@ -8,7 +8,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import {
-  REFERRAL_FRIEND_BONUS_PERCENT,
+  REFERRAL_SIGNUP_BONUS_CREDITS,
   REFERRAL_HOLD_DAYS,
   REFERRAL_YEARLY_LIMIT,
   displayInviteUrl,
@@ -19,8 +19,9 @@ import {
 export function InviteRulesText({ className }: { className?: string }) {
   return (
     <p className={cn("text-sm leading-relaxed text-muted-foreground", className)}>
-      When a friend buys credits or subscribes, you get the same credits, for up to{" "}
-      {REFERRAL_YEARLY_LIMIT} friends a year. They get {REFERRAL_FRIEND_BONUS_PERCENT}% bonus credits.
+      Your friend gets {REFERRAL_SIGNUP_BONUS_CREDITS} free credits (
+      {formatCreditsAsDollars(REFERRAL_SIGNUP_BONUS_CREDITS)}) when they sign up. When they buy credits or
+      subscribe, you get the same credits, for up to {REFERRAL_YEARLY_LIMIT} friends a year.
     </p>
   )
 }
@@ -48,8 +49,8 @@ export function InviteLinkRow({ inviteUrl }: { inviteUrl: string | null }) {
     if (!inviteUrl) return
     try {
       await navigator.share({
-        title: "Get bonus credits",
-        text: `Try this with me. You get ${REFERRAL_FRIEND_BONUS_PERCENT}% bonus credits on your first purchase.`,
+        title: "Get free credits",
+        text: `Try this with me. You get ${REFERRAL_SIGNUP_BONUS_CREDITS} free credits when you sign up.`,
         url: inviteUrl,
       })
     } catch {
