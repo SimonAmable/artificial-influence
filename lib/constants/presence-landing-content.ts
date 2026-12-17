@@ -79,7 +79,7 @@ export const presenceLandingCopy = {
   },
   pricing: {
     title: "Buy credits as you go",
-    description: "Start free and top up with a one-time payment through Fanvue. Credits never expire.",
+    description: "Start free and top up with a one-time payment through Fanvue. 1 credit = 1¢, and credits never expire.",
   },
   faq: {
     title: "Frequently asked questions",

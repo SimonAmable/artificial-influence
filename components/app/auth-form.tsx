@@ -249,24 +249,15 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
               {!showEmailForm && (
                 <div className="space-y-3">
                   {currentProduct.id === "presence-studio" && (
-                    <>
-                      <Button asChild className="h-14 w-full justify-center rounded-xl text-base">
-                        <a href={nextPath === "/pricing" ? "/api/fanvue/sign-in?next=%2Fpricing" : "/api/fanvue/sign-in"}>
-                          <Image aria-hidden alt="" src="/brand_icons/fanvue_logo.png" width={22} height={22} className="rounded-sm" />
-                          Sign in with Fanvue
-                        </a>
-                      </Button>
-                      {fanvueStatus && (
-                        <p role="alert" className="text-sm text-destructive">
-                          {fanvueStatus === "cancelled"
-                            ? "Fanvue sign-in was cancelled. You can try again."
-                            : "We couldn’t complete Fanvue sign-in. Try again or contact support."}
-                        </p>
-                      )}
-                      <p className="px-1 text-xs text-muted-foreground">
-                        Already have a workspace? Sign in as usual and connect Fanvue in Content to use Fanvue sign-in next time.
-                      </p>
-                    </>
+                    <Button
+                      asChild
+                      className="h-14 w-full justify-center rounded-xl border border-transparent bg-[#4bf169] text-base font-semibold text-black hover:bg-[#3ddc5c] dark:bg-[#4bf169] dark:text-black dark:hover:bg-[#3ddc5c]"
+                    >
+                      <a href={nextPath === "/pricing" ? "/api/fanvue/sign-in?next=%2Fpricing" : "/api/fanvue/sign-in"}>
+                        <Image aria-hidden alt="" src="/brand_icons/fanvue_logo.png" width={20} height={20} className="mr-2 rounded-sm" />
+                        Continue with Fanvue
+                      </a>
+                    </Button>
                   )}
                   <Button
                     type="button"
@@ -275,7 +266,7 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
                     onClick={handleGoogleSignIn}
                     disabled={loading || googleLoading}
                   >
-                    <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
+                    <svg className="mr-2 size-5" viewBox="0 0 24 24">
                       <path
                         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                         fill="#4285F4"
@@ -303,9 +294,24 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
                     onClick={() => setShowEmailForm(true)}
                     disabled={loading || googleLoading}
                   >
-                    <EnvelopeSimpleIcon className="mr-2 size-4" />
+                    <EnvelopeSimpleIcon className="mr-2 size-5" />
                     Continue with Email
                   </Button>
+
+                  {currentProduct.id === "presence-studio" && (
+                    <>
+                      {fanvueStatus && (
+                        <p role="alert" className="text-sm text-destructive">
+                          {fanvueStatus === "cancelled"
+                            ? "Fanvue sign-in was cancelled. You can try again."
+                            : "We couldn’t complete Fanvue sign-in. Try again or contact support."}
+                        </p>
+                      )}
+                      <p className="px-1 text-xs text-muted-foreground">
+                        Already have a workspace? Sign in as usual and connect Fanvue in Content to use Fanvue sign-in next time.
+                      </p>
+                    </>
+                  )}
                 </div>
               )}
 

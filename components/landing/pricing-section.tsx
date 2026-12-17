@@ -1152,7 +1152,7 @@ function SubscriptionPricingSection({
               Pick Your Plan
             </h1>
             <p className={cn('max-w-5xl text-muted-foreground', compact ? 'text-base sm:text-lg' : 'text-xs sm:text-sm')}>
-              Simple affordable pricing. Credits never expire.
+              Simple, transparent pricing. 1 credit = 1¢, and credits never expire.
             </p>
           </div>
 

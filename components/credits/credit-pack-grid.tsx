@@ -47,7 +47,7 @@ export function CreditPackGrid({ className, redirectPath = '/pricing' }: CreditP
     return {
       amountDollars,
       credits,
-      imageEstimate: credits / 2,
+      imageEstimate: Math.floor(credits / NANO_BANANA_2_LITE_CREDITS_PER_IMAGE),
     };
   });
 
