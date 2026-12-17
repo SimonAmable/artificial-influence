@@ -122,6 +122,9 @@ import {
   type GenerationApprovalMode,
 } from "@/lib/chat/generation-approval"
 import { readStoredEditorProjectId } from "@/lib/video-editor/editor-project-context"
+import { CharacterChip } from "@/components/shared/selectors/character-chip"
+import { useActiveCharacter } from "@/hooks/use-active-character"
+import { withCharacterRef } from "@/lib/characters/active-character"
 
 /** Serializable thread row for mobile history (matches ChatThreadListItem). */
 type MobileChatThreadListItem = {
@@ -390,6 +393,7 @@ export function CreativeAgentChat({
   const [composerDropActive, setComposerDropActive] = React.useState(false)
   const [userId, setUserId] = React.useState<string | null>(null)
   const [authReady, setAuthReady] = React.useState(false)
+  const activeCharacter = useActiveCharacter({ enabled: Boolean(userId) })
   const [composerValue, setComposerValue] = React.useState("")
   const [attachedFiles, setAttachedFiles] = React.useState<ComposerUploadAttachment[]>([])
   const [attachedRefs, setAttachedRefs] = React.useState<AttachedRef[]>([])
@@ -1491,7 +1495,8 @@ export function CreativeAgentChat({
     }
 
     const userMessage = {
-      metadata: refsToChatMetadata(attachedRefs),
+      // The prompt-bar character goes with every message as an image reference.
+      metadata: refsToChatMetadata(withCharacterRef(attachedRefs, activeCharacter.character)),
       role: "user" as const,
       parts,
     }
@@ -1528,6 +1533,7 @@ export function CreativeAgentChat({
       toast.error(sendError instanceof Error ? sendError.message : "Could not send message.")
     }
   }, [
+    activeCharacter.character,
     availableSkills,
     attachedFiles,
     attachedRefs,
@@ -2082,6 +2088,16 @@ export function CreativeAgentChat({
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
+                      {userId ? (
+                        <CharacterChip
+                          characters={activeCharacter.characters}
+                          character={activeCharacter.character}
+                          loading={activeCharacter.loading}
+                          onSelect={activeCharacter.selectCharacter}
+                          disabled={status === "submitted" || status === "streaming"}
+                          className="h-9 min-w-0 shrink rounded-md border border-border/50 bg-background/40 pr-2.5 text-sm hover:bg-background/60"
+                        />
+                      ) : null}
                       {!sidebarLikeEmbed ? (
                         <Select
                           value={chatGatewayModelId}

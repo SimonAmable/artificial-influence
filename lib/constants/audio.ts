@@ -9,7 +9,7 @@ export type AudioProvider = "inworld" | "google" | "qwen" | "fal" | "fish"
 
 export type PrivateVoiceKind = "clone" | "design"
 
-export const AUDIO_GENERATION_CREDIT_COST = 1
+export const AUDIO_GENERATION_CREDIT_COST = 5
 export const MAX_AUDIO_SCRIPT_CHARACTERS = 1000
 export const MAX_PRIVATE_VOICE_REFERENCE_SECONDS = 15
 export const PRIVATE_VOICE_PREVIEW_TEXT =

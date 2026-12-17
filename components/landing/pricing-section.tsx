@@ -158,17 +158,17 @@ const freePlan: PricingPlan = {
   price: 0,
   interval: 'month',
   currency: 'USD',
-  credits: 10,
+  credits: 50,
   ctaLabel: 'Start free',
   ctaHref: '/login?mode=signup',
-  creditsLabel: '10 credits',
+  creditsLabel: '50 credits',
   features: [
     {
       name: 'Limited access to image tools',
       info: 'Try the core image workflow with a small starter balance.',
     },
     {
-      name: '10 testing credits',
+      name: '50 testing credits',
       info: 'Enough for about 2 image tests so you can verify the flow.',
     },
     {
@@ -188,7 +188,7 @@ const monthlyPlans: PricingPlan[] = [
     priceId: 'price_1TQK3qGYRyfMJZ0CFGGqUXJ8',
     interval: 'month' as const,
     currency: 'USD' as const,
-    credits: 400,
+    credits: 2000,
     features: [
       {
         name: 'Access to all AI models',
@@ -225,7 +225,7 @@ const monthlyPlans: PricingPlan[] = [
     priceId: 'price_1TQIqwGYRyfMJZ0CivzObR67',
     interval: 'month' as const,
     currency: 'USD' as const,
-    credits: 1000,
+    credits: 5000,
     features: [
       {
         name: 'Access to all AI models',
@@ -264,7 +264,7 @@ const monthlyPlans: PricingPlan[] = [
   //   priceId: 'price_1TQIsxGYRyfMJZ0CzYtrgkNP',
   //   interval: 'month' as const,
   //   currency: 'USD' as const,
-  //   credits: 6000,
+  //   credits: 30000,
   //   features: [
   //     {
   //       name: 'Access to all AI models',
@@ -312,7 +312,7 @@ const yearlyPlans: PricingPlan[] = [
     priceId: 'price_1TQK4BGYRyfMJZ0CdR1RMtUm',
     interval: 'year' as const,
     currency: 'USD' as const,
-    credits: 400,
+    credits: 2000,
     features: [
       {
         name: 'Access to all AI models',
@@ -349,7 +349,7 @@ const yearlyPlans: PricingPlan[] = [
     priceId: 'price_1TQIrfGYRyfMJZ0C7s5GmQSw',
     interval: 'year' as const,
     currency: 'USD' as const,
-    credits: 1000,
+    credits: 5000,
     features: [
       {
         name: 'Access to all AI models',
@@ -388,7 +388,7 @@ const yearlyPlans: PricingPlan[] = [
   //   priceId: 'price_1TQKZwGYRyfMJZ0CcVI6e5wM',
   //   interval: 'year' as const,
   //   currency: 'USD' as const,
-  //   credits: 6000,
+  //   credits: 30000,
   //   features: [
   //     {
   //       name: 'Access to all AI models',
@@ -593,7 +593,7 @@ function PlanCreditEstimates({
           <p className="text-sm font-medium text-foreground/90">
             {creditsLabel ?? `${credits} credits / month`}
           </p>
-          <p className="text-xs text-muted-foreground">Credits never expire</p>
+          <p className="text-xs text-muted-foreground">1 credit = 1¢ · Credits never expire</p>
         </div>
         <InfoPopover label="See what you can create with these credits">
           <div className="space-y-3">
@@ -808,8 +808,8 @@ function PlanComparisonDetails({ proLabel = 'Plus' }: { proLabel?: string }) {
   const [open, setOpen] = useState(false);
   const isPresence = isPresenceProduct();
   const rows = getPlanComparisonRows(
-    isPresence ? FANVUE_MONTHLY_CREDITS.starter : 400,
-    isPresence ? FANVUE_MONTHLY_CREDITS.pro : 1000,
+    isPresence ? FANVUE_MONTHLY_CREDITS.starter : 2000,
+    isPresence ? FANVUE_MONTHLY_CREDITS.pro : 5000,
     isPresence,
   );
 

@@ -11,22 +11,22 @@ import type { ModelPricingConfig } from "@/lib/types/pricing"
 /** Matches the live GPT Image 2 quality table when a catalog quote has no pricing_config. */
 const GPT_IMAGE_2_PRICING_FALLBACK: ModelPricingConfig = {
   strategy: "tiered_per_output",
-  defaultCredits: 4,
+  defaultCredits: 20,
   dimensions: [
     {
       parameter: "quality",
-      values: { low: 2, medium: 4, high: 8 },
+      values: { low: 10, medium: 20, high: 40 },
     },
   ],
 }
 
 const GPT_IMAGE_25_PRICING_FALLBACK: ModelPricingConfig = {
   strategy: "tiered_per_output",
-  defaultCredits: 8,
+  defaultCredits: 40,
   dimensions: [
     {
       parameter: "quality",
-      values: { auto: 8, low: 1, medium: 4, high: 8, xhigh: 12, max: 16 },
+      values: { auto: 40, low: 5, medium: 20, high: 40, xhigh: 60, max: 80 },
     },
   ],
 }
@@ -63,7 +63,7 @@ export function estimateStudioToolCredits(input: {
     model: {
       identifier: input.baseModelIdentifier,
       type: "image",
-      model_cost: input.model_cost ?? 4,
+      model_cost: input.model_cost ?? 20,
       pricing_config: pricingConfigForStudioTool(
         input.baseModelIdentifier,
         input.pricing_config,

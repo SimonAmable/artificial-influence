@@ -169,7 +169,7 @@ export const GPT_IMAGE_26_FLARE_MODEL = imageModel(
   "openai/gpt-image-2.6/flare",
   "GPT Image 2.6 Flare",
   "OpenAI's fast image model on Fal. Text-to-image and precise edits, about 50% faster than GPT Image 2.5.",
-  8,
+  40,
   WIDE_RATIOS,
   GPT_QUALITY,
 )
@@ -179,7 +179,7 @@ export const GPT_IMAGE_26_SUNBURST_MODEL = imageModel(
   "openai/gpt-image-2.6/sunburst",
   "GPT Image 2.6 Sunburst",
   "OpenAI's precision image model on Fal for extra detail and tighter edits.",
-  8,
+  40,
   WIDE_RATIOS,
   GPT_QUALITY,
 )
@@ -189,7 +189,7 @@ export const NANO_BANANA_2_1_MODEL = imageModel(
   "google/nano-banana-2.1",
   "Nano Banana 2.1",
   "Google's newer Nano Banana image model on Fal, with 1K to 4K output and multi-reference edits.",
-  3,
+  15,
   NANO_RATIOS,
   [
     {
@@ -218,7 +218,7 @@ export const FLUX_3_MODEL = imageModel(
   "blackforestlabs/flux-3",
   "FLUX 3",
   "Black Forest Labs FLUX 3 on Fal. Native 2K and 4K stills, with edits from up to 10 references.",
-  4,
+  20,
   FLUX_RATIOS,
   [
     {
@@ -247,7 +247,7 @@ export const FLUX_3_KLEIN_MODEL = imageModel(
   "blackforestlabs/flux-3/klein",
   "FLUX 3 Klein",
   "Small, fast FLUX 3 on Fal for text-to-image and multi-reference edits.",
-  1,
+  5,
   FLUX_RATIOS,
   FLUX_3_MODEL.parameters.parameters,
 )
@@ -258,7 +258,7 @@ export const QWEN_IMAGE_21_MODEL: Model = {
     "wavespeed-ai/qwen-image-2.1",
     "Qwen Image 2.1",
     "Qwen Image 2.1 on WaveSpeed. Text-to-image, or an edit from up to 10 reference images.",
-    4,
+    20,
     ["auto", "1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9", "9:21"],
     [
       {
@@ -291,7 +291,7 @@ export const QWEN_IMAGE_3_MODEL = imageModel(
   "alibaba/qwen-image-3",
   "Qwen Image 3",
   "Alibaba Qwen Image 3 on Fal. Strong text rendering, with edits from up to 3 reference images.",
-  4,
+  20,
   ["match_input_image", "1:1", "16:9", "9:16", "4:3", "3:4"],
   [
     {
@@ -311,7 +311,7 @@ export const SEEDREAM_5_FLASH_MODEL = imageModel(
   "bytedance/seedream-5-flash",
   "Seedream 5.0 Flash",
   "Fast Seedream 5.0 on Fal for text-to-image and multi-reference edits up to 2K.",
-  2,
+  10,
   ["match_input_image", "1:1", "16:9", "9:16", "4:3", "3:4"],
   [
     {
@@ -331,8 +331,8 @@ export const KLING_V4_MODEL = videoModel(
   "kling/v4",
   "Kling 4.0",
   "Kling 4.0 on Fal. 3 to 30 second clips at 720p or 1080p from text or a start frame.",
-  19,
-  19,
+  95,
+  95,
   ["16:9", "9:16", "1:1", "21:9"],
   { min: 3, max: 30, default: 5 },
   { options: ["720p", "1080p"], default: "1080p" },
@@ -344,8 +344,8 @@ export const KLING_V4_FLASH_MODEL = videoModel(
   "kling/v4/flash",
   "Kling 4.0 Flash",
   "Faster Kling 4.0 on Fal. 3 to 20 second 720p clips from text or a start frame.",
-  8,
-  8,
+  40,
+  40,
   ["16:9", "9:16", "1:1", "21:9"],
   { min: 3, max: 20, default: 5 },
   { options: ["720p"], default: "720p" },
@@ -357,8 +357,8 @@ export const WAN_30_MODEL = videoModel(
   "alibaba/wan-3.0",
   "Wan 3.0",
   "Alibaba Wan 3.0 on WaveSpeed. Text, start and end frames, or reference images, videos, and audio, up to 30 seconds.",
-  8,
-  8,
+  40,
+  40,
   ["16:9", "9:16", "1:1", "4:3", "3:4"],
   { min: 2, max: 30, default: 5 },
   { options: ["480p", "720p", "1080p"], default: "720p" },
@@ -368,11 +368,11 @@ WAN_30_MODEL.provider = "wavespeed"
 WAN_30_MODEL.supports_reference_video = true
 WAN_30_MODEL.pricing_config = {
   strategy: "per_second",
-  defaultCreditsPerSecond: 8,
+  defaultCreditsPerSecond: 40,
   tiers: [
-    { match: { resolution: "480p" }, creditsPerSecond: 4 },
-    { match: { resolution: "720p" }, creditsPerSecond: 8 },
-    { match: { resolution: "1080p" }, creditsPerSecond: 16 },
+    { match: { resolution: "480p" }, creditsPerSecond: 20 },
+    { match: { resolution: "720p" }, creditsPerSecond: 40 },
+    { match: { resolution: "1080p" }, creditsPerSecond: 80 },
   ],
 }
 
@@ -381,8 +381,8 @@ export const WAN_30_PRIME_MODEL = videoModel(
   "alibaba/wan-3.0-prime",
   "Wan 3.0 Prime",
   "Faster Wan 3.0 Prime on Fal for text, frames, or reference video, up to 30 seconds.",
-  8,
-  8,
+  40,
+  40,
   ["adaptive", "16:9", "4:3", "1:1", "3:4", "9:16"],
   { min: 2, max: 30, default: 5 },
   { options: ["480p", "720p", "1080p"], default: "720p" },
@@ -395,8 +395,8 @@ export const FLUX_3_MAX_MODEL = videoModel(
   "blackforestlabs/flux-3-max",
   "FLUX 3 Max",
   "fal's fast FLUX 3 video model. Text or image to video, 5 to 20 seconds, with native audio.",
-  14,
-  14,
+  70,
+  70,
   ["auto", "21:9", "2:1", "16:9", "4:3", "1:1", "3:4", "9:16"],
   { min: 5, max: 20, default: 5 },
   { options: ["720p", "1080p", "2K", "4K"], default: "720p" },
@@ -408,8 +408,8 @@ export const MINIMAX_H3_MAX_MODEL = videoModel(
   "minimax/h3-max",
   "MiniMax H3 Max",
   "Faster MiniMax H3 Max text-to-video on Fal, with native audio at 480P, 768P, or 1080P.",
-  7,
-  7,
+  35,
+  35,
   ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
   { min: 2, max: 15, default: 5 },
   { options: ["480P", "768P", "1080P"], default: "768P" },
@@ -422,8 +422,8 @@ export const MINIMAX_H3_MAX_TURBO_MODEL = videoModel(
   "minimax/h3-max-turbo",
   "MiniMax H3 Max Turbo",
   "Draft-speed MiniMax H3 Max Turbo text-to-video on Fal.",
-  4,
-  4,
+  20,
+  20,
   ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
   { min: 2, max: 15, default: 5 },
   { options: ["480P", "768P", "1080P"], default: "768P" },

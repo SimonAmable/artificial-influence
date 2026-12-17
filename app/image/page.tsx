@@ -60,6 +60,10 @@ import {
   resolveAspectRatioForRequest,
 } from "@/lib/utils/aspect-ratios"
 import type { AttachedRef } from "@/lib/commands/types"
+import { CharacterChip } from "@/components/shared/selectors/character-chip"
+import { influencerControlPillClassName } from "@/components/tools/influencer/animated-control-item"
+import { useActiveCharacter } from "@/hooks/use-active-character"
+import { withCharacterRef } from "@/lib/characters/active-character"
 import { buildPromptWithRefs } from "@/lib/commands/build-prompt"
 import {
   brandRefsOnly,
@@ -226,6 +230,7 @@ function ImagePageContent() {
   const layoutModeContext = useLayoutMode()
   const searchParams = useSearchParams()
   const router = useRouter()
+  const activeCharacter = useActiveCharacter()
   
   if (!layoutModeContext) {
     throw new Error("ImagePage must be used within LayoutModeProvider")
@@ -686,7 +691,12 @@ function ImagePageContent() {
     promptOverride?: string,
     inputSnapshot?: InfluencerInputSnapshot,
   ) => {
-    const attachedRefsForRequest = inputSnapshot?.attachedRefs ?? attachedCommandRefs
+    // The prompt-bar character rides along as an image reference (not for studio tools,
+    // which take their own source/scene images).
+    const attachedRefsForRequest = withCharacterRef(
+      inputSnapshot?.attachedRefs ?? attachedCommandRefs,
+      selectedStudioTool ? null : activeCharacter.character,
+    )
     const referenceImagesForRequest = inputSnapshot?.referenceImages ?? (
       referenceImages.length > 0 ? referenceImages : referenceImage ? [referenceImage] : []
     )
@@ -1164,6 +1174,15 @@ function ImagePageContent() {
           modelParameters={studio?.nativeValues ?? selectedModelParameters}
           onModelParametersChange={studio?.onParametersChange ?? setSelectedModelParameters}
           allowedAssetTypes={["image"]}
+          customControlsStart={
+            <CharacterChip
+              characters={activeCharacter.characters}
+              character={activeCharacter.character}
+              loading={activeCharacter.loading}
+              onSelect={activeCharacter.selectCharacter}
+              className={influencerControlPillClassName}
+            />
+          }
           customControlsEnd={studio?.controls ?? (
             <>
               <ViralClonerHandoffButton
@@ -1198,6 +1217,7 @@ function ImagePageContent() {
       />
     )
   }, [
+    activeCharacter,
     activeGenerationSlotCount,
     studio,
     effectiveImageModels,
@@ -1478,7 +1498,7 @@ function ImagePageContent() {
         if (response.status === 402) {
           showCreditsUpsellToast({
             message: msg,
-            description: "Remove background costs 1 credit.",
+            description: "Remove background costs 5 credits (5¢).",
             toastId: "image-credits-upsell",
           })
         } else {

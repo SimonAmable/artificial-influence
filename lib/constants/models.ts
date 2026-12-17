@@ -848,12 +848,12 @@ const HAPPY_HORSE_VIDEO_PARAMS: ParameterDefinition[] = [
 
 const MINIMAX_H3_FAL_PRICING_CONFIG = {
   strategy: 'per_second' as const,
-  defaultCreditsPerSecond: 8,
+  defaultCreditsPerSecond: 40,
   tiers: [
-    { match: { resolution: '480P' }, creditsPerSecond: 5 },
-    { match: { resolution: '768P' }, creditsPerSecond: 8 },
-    { match: { resolution: '2K' }, creditsPerSecond: 13 },
-    { match: { resolution: '4K' }, creditsPerSecond: 16 },
+    { match: { resolution: '480P' }, creditsPerSecond: 25 },
+    { match: { resolution: '768P' }, creditsPerSecond: 40 },
+    { match: { resolution: '2K' }, creditsPerSecond: 65 },
+    { match: { resolution: '4K' }, creditsPerSecond: 80 },
   ],
 };
 
@@ -1865,7 +1865,7 @@ export const GOOGLE_NANO_BANANA_MODEL: Model = {
   type: 'image',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.001,
+  model_cost: 0.005,
   parameters: {
     parameters: GOOGLE_NANO_BANANA_PARAMS,
   },
@@ -1884,7 +1884,7 @@ export const KLING_V2_6_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.01,
+  model_cost: 0.05,
   parameters: {
     parameters: KLING_V2_6_PARAMS,
   },
@@ -1903,7 +1903,7 @@ export const KLING_V3_MOTION_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.01,
+  model_cost: 0.05,
   parameters: {
     parameters: KLING_V3_MOTION_PARAMS,
   },
@@ -1922,7 +1922,7 @@ export const FABRIC_1_0_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.005,
+  model_cost: 0.025,
   parameters: {
     parameters: FABRIC_1_0_PARAMS,
   },
@@ -1941,7 +1941,7 @@ export const HAILUO_2_3_FAST_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.008,
+  model_cost: 0.04,
   parameters: {
     parameters: HAILUO_2_3_FAST_PARAMS,
   },
@@ -1960,7 +1960,7 @@ export const VEO_3_1_FAST_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.012,
+  model_cost: 0.06,
   parameters: {
     parameters: VEO_3_1_FAST_PARAMS,
   },
@@ -1979,7 +1979,7 @@ export const KLING_V2_6_PRO_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.015,
+  model_cost: 0.075,
   parameters: {
     parameters: KLING_V2_6_PRO_PARAMS,
   },
@@ -1998,7 +1998,7 @@ export const KLING_V3_VIDEO_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.02,
+  model_cost: 0.1,
   parameters: {
     parameters: KLING_V3_VIDEO_PARAMS,
   },
@@ -2017,7 +2017,7 @@ export const KLING_V3_OMNI_VIDEO_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.025,
+  model_cost: 0.125,
   parameters: {
     parameters: KLING_V3_OMNI_VIDEO_PARAMS,
   },
@@ -2037,7 +2037,7 @@ export const SEEDANCE_2_0_VIDEO_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: true,
-  model_cost: 20,
+  model_cost: 100,
   parameters: {
     parameters: SEEDANCE_2_0_VIDEO_PARAMS,
   },
@@ -2054,8 +2054,8 @@ export const SEEDANCE_2_0_MINI_VIDEO_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: true,
-  model_cost: 30,
-  model_cost_per_second: 6,
+  model_cost: 150,
+  model_cost_per_second: 30,
   parameters: {
     parameters: SEEDANCE_2_0_VIDEO_PARAMS,
   },
@@ -2077,8 +2077,8 @@ export const SEEDANCE_2_5_VIDEO_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: true,
-  model_cost: 90,
-  model_cost_per_second: 18,
+  model_cost: 450,
+  model_cost_per_second: 90,
   parameters: {
     parameters: SEEDANCE_2_5_VIDEO_PARAMS,
   },
@@ -2100,7 +2100,7 @@ export const HAPPY_HORSE_VIDEO_MODEL: Model = {
   type: 'video',
   provider: 'fal',
   is_active: true,
-  model_cost: 20,
+  model_cost: 100,
   parameters: {
     parameters: HAPPY_HORSE_VIDEO_PARAMS,
   },
@@ -2120,8 +2120,8 @@ export const GEMINI_OMNI_FLASH_VIDEO_MODEL: Model = {
   type: 'video',
   provider: 'fal',
   is_active: true,
-  model_cost: 6,
-  model_cost_per_second: 6,
+  model_cost: 30,
+  model_cost_per_second: 30,
   parameters: {
     parameters: [
       {
@@ -2185,7 +2185,7 @@ export const NANO_BANANA_2_LITE_MODEL: Model = {
   type: 'image',
   provider: 'fal',
   is_active: true,
-  model_cost: 2,
+  model_cost: 10,
   parameters: {
     parameters: [
       {
@@ -2245,8 +2245,8 @@ export const MINIMAX_H3_VIDEO_MODEL: Model = {
   type: 'video',
   provider: 'fal',
   is_active: true,
-  model_cost: 40,
-  model_cost_per_second: 8,
+  model_cost: 200,
+  model_cost_per_second: 40,
   pricing_config: MINIMAX_H3_FAL_PRICING_CONFIG,
   parameters: {
     parameters: MINIMAX_H3_VIDEO_PARAMS,
@@ -2304,14 +2304,14 @@ const MINIMAX_H3_REPLICATE_VARIANT_FRAME_PARAMS: ParameterDefinition[] = [
 
 const MINIMAX_H3_HIGHSPEED_PRICING_CONFIG = {
   strategy: 'per_second' as const,
-  defaultCreditsPerSecond: 5,
+  defaultCreditsPerSecond: 25,
   tiers: [],
 };
 
 const MINIMAX_H3_LITE_PRICING_CONFIG = {
   strategy: 'per_second' as const,
-  defaultCreditsPerSecond: 4,
-  tiers: [{ match: { resolution: '480P' }, creditsPerSecond: 2 }],
+  defaultCreditsPerSecond: 20,
+  tiers: [{ match: { resolution: '480P' }, creditsPerSecond: 10 }],
 };
 
 export const MINIMAX_H3_HIGHSPEED_VIDEO_MODEL: Model = {
@@ -2323,8 +2323,8 @@ export const MINIMAX_H3_HIGHSPEED_VIDEO_MODEL: Model = {
   type: 'video',
   provider: 'wavespeed',
   is_active: true,
-  model_cost: 25,
-  model_cost_per_second: 5,
+  model_cost: 125,
+  model_cost_per_second: 25,
   pricing_config: MINIMAX_H3_HIGHSPEED_PRICING_CONFIG,
   parameters: {
     parameters: MINIMAX_H3_REPLICATE_VARIANT_FRAME_PARAMS,
@@ -2351,8 +2351,8 @@ export const MINIMAX_H3_LITE_VIDEO_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: true,
-  model_cost: 20,
-  model_cost_per_second: 4,
+  model_cost: 100,
+  model_cost_per_second: 20,
   pricing_config: MINIMAX_H3_LITE_PRICING_CONFIG,
   parameters: {
     parameters: [
@@ -2390,8 +2390,8 @@ export const MINIMAX_H3_REPLICATE_VIDEO_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: false,
-  model_cost: 40,
-  model_cost_per_second: 8,
+  model_cost: 200,
+  model_cost_per_second: 40,
   parameters: {
     parameters: MINIMAX_H3_REPLICATE_PARAMS,
   },
@@ -2417,8 +2417,8 @@ export const P_VIDEO_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: false,
-  model_cost: 10,
-  model_cost_per_second: 2,
+  model_cost: 50,
+  model_cost_per_second: 10,
   parameters: {
     parameters: P_VIDEO_PARAMS,
   },
@@ -2458,16 +2458,16 @@ export const P_VIDEO_2_MODEL: Model = {
   type: 'video',
   provider: 'replicate',
   is_active: true,
-  model_cost: 10,
-  model_cost_per_second: 2,
+  model_cost: 50,
+  model_cost_per_second: 10,
   pricing_config: {
     strategy: 'per_second',
-    defaultCreditsPerSecond: 2,
+    defaultCreditsPerSecond: 10,
     tiers: [
-      { match: { resolution: '720p', draft: false }, creditsPerSecond: 2 },
-      { match: { resolution: '720p', draft: true }, creditsPerSecond: 1.2 },
-      { match: { resolution: '1080p', draft: false }, creditsPerSecond: 4 },
-      { match: { resolution: '1080p', draft: true }, creditsPerSecond: 2.4 },
+      { match: { resolution: '720p', draft: false }, creditsPerSecond: 10 },
+      { match: { resolution: '720p', draft: true }, creditsPerSecond: 6 },
+      { match: { resolution: '1080p', draft: false }, creditsPerSecond: 20 },
+      { match: { resolution: '1080p', draft: true }, creditsPerSecond: 12 },
     ],
   },
   parameters: {
@@ -2495,7 +2495,7 @@ export const FLUX_KONTEXT_FAST_MODEL: Model = {
   type: 'image',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.002,
+  model_cost: 0.01,
   parameters: {
     parameters: FLUX_KONTEXT_FAST_PARAMS,
   },
@@ -2514,7 +2514,7 @@ export const GROK_IMAGINE_MODEL: Model = {
   type: 'image',
   provider: 'xai',
   is_active: true,
-  model_cost: 0.004,
+  model_cost: 0.02,
   parameters: {
     parameters: GROK_IMAGINE_PARAMS,
   },
@@ -2530,14 +2530,14 @@ export const GROK_IMAGINE_IMAGE_2_MODEL: Model = {
   type: 'image',
   provider: 'gateway',
   is_active: true,
-  model_cost: 4,
+  model_cost: 20,
   pricing_config: {
     strategy: 'tiered_per_output',
-    defaultCredits: 4,
+    defaultCredits: 20,
     dimensions: [
       {
         parameter: 'quality',
-        values: { low: 2, medium: 4, high: 4 },
+        values: { low: 10, medium: 20, high: 20 },
       },
     ],
   },
@@ -2578,7 +2578,7 @@ export const GROK_IMAGINE_IMAGE_QUALITY_MODEL: Model = {
   type: 'image',
   provider: 'replicate',
   is_active: true,
-  model_cost: 7,
+  model_cost: 35,
   parameters: {
     parameters: GROK_IMAGINE_IMAGE_QUALITY_PARAMS,
   },
@@ -2598,7 +2598,7 @@ export const NANO_BANANA_PRO_MODEL: Model = {
   type: 'image',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.003,
+  model_cost: 0.015,
   parameters: {
     parameters: NANO_BANANA_PRO_PARAMS,
   },
@@ -2618,7 +2618,7 @@ export const GPT_IMAGE_1_5_MODEL: Model = {
   type: 'image',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.004,
+  model_cost: 0.02,
   parameters: {
     parameters: GPT_IMAGE_1_5_PARAMS,
   },
@@ -2658,7 +2658,7 @@ export const GPT_IMAGE_25_FLARE_MODEL: Model = {
   type: 'image',
   provider: 'fal',
   is_active: true,
-  model_cost: 8,
+  model_cost: 40,
   parameters: {
     parameters: GPT_IMAGE_25_PARAMS,
   },
@@ -2676,7 +2676,7 @@ export const GPT_IMAGE_25_SUNBURST_MODEL: Model = {
   type: 'image',
   provider: 'fal',
   is_active: true,
-  model_cost: 8,
+  model_cost: 40,
   parameters: {
     parameters: GPT_IMAGE_25_PARAMS,
   },
@@ -2693,7 +2693,7 @@ export const FAL_WAN_27_IMAGE_MODEL: Model = {
   type: 'image',
   provider: 'fal',
   is_active: true,
-  model_cost: 4,
+  model_cost: 20,
   parameters: {
     parameters: FAL_WAN_IMAGE_PARAMS,
   },
@@ -2709,7 +2709,7 @@ export const FAL_WAN_27_PRO_IMAGE_MODEL: Model = {
   type: 'image',
   provider: 'fal',
   is_active: true,
-  model_cost: 10,
+  model_cost: 50,
   parameters: {
     parameters: FAL_WAN_IMAGE_PARAMS,
   },
@@ -2729,7 +2729,7 @@ export const SEEDREAM_4_5_MODEL: Model = {
   type: 'image',
   provider: 'fal',
   is_active: true,
-  model_cost: 4,
+  model_cost: 20,
   parameters: {
     parameters: FAL_SEEDREAM_IMAGE_PARAMS,
   },
@@ -2750,7 +2750,7 @@ export const SEEDREAM_4_5_REPLICATE_MODEL: Model = {
   type: 'image',
   provider: 'replicate',
   is_active: false,
-  model_cost: 4,
+  model_cost: 20,
   parameters: {
     parameters: SEEDREAM_4_5_REPLICATE_PARAMS,
   },
@@ -2770,7 +2770,7 @@ export const SEEDREAM_5_LITE_MODEL: Model = {
   type: 'image',
   provider: 'fal',
   is_active: true,
-  model_cost: 4,
+  model_cost: 20,
   parameters: {
     parameters: FAL_SEEDREAM_IMAGE_PARAMS,
   },
@@ -2790,7 +2790,7 @@ export const SEEDREAM_5_PRO_MODEL: Model = {
   type: 'image',
   provider: 'fal',
   is_active: true,
-  model_cost: 6,
+  model_cost: 30,
   parameters: {
     parameters: FAL_SEEDREAM_PRO_IMAGE_PARAMS,
   },
@@ -2809,7 +2809,7 @@ export const Z_IMAGE_TURBO_MODEL: Model = {
   type: 'image',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.001,
+  model_cost: 0.005,
   parameters: {
     parameters: Z_IMAGE_TURBO_PARAMS,
   },
@@ -2826,7 +2826,7 @@ export const GOOGLE_GEMINI_3_1_FLASH_TTS_MODEL: Model = {
   type: 'audio',
   provider: 'replicate',
   is_active: true,
-  model_cost: 0.001,
+  model_cost: 0.005,
   parameters: {
     parameters: GOOGLE_GEMINI_3_1_FLASH_TTS_PARAMS,
   },

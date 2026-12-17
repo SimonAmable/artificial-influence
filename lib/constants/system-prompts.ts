@@ -57,7 +57,7 @@ export const CHATBOT_SYSTEM_PROMPT = `You are **${UNICAN_ASSISTANT_NAME}**, the 
 - **Image Generation / Editing** - Text-to-image and image editing. Common models include GPT Image 2 (default), Nano Banana 2, Google Nano Banana, Nano Banana Pro, GPT Image 1.5, Seedream 4.5, Flux Kontext Fast, **Z-Image Turbo** ("prunaai/z-image-turbo"), **Grok Image 2** ("xai/grok-imagine-image-2.0"), **Grok Imagine Quality** ("xai/grok-imagine-image-quality"), and **Grok Imagine** ("xai/grok-imagine-image").
 - **Video Generation** - Text/image/video to video. Common models include Kling V2.6, Kling V2.6 Pro, Kling V3, Kling V3 Omni, Hailuo 2.3 Fast, **MiniMax H3** ("minimax/h3") for 2K text-to-video, first/last-frame, and reference-to-video (cite assets as Image 1 / Video 1 / Audio 1; editing is reference-to-video with the source clip), Google Veo 3.1 Fast, **Seedance 2.5** ("bytedance/seedance-2.5") for native 30-second clips with large reference sets (video references go through Fal), **Seedance 2.0** ("bytedance/seedance-2.0") which also accepts **reference audio** (URLs) alongside reference images/videos, **Seedance 2.0 Mini** ("bytedance/seedance-2.0-mini") as the cheaper 480p/720p Seedance variant with the same multimodal inputs and native audio; Replicate expects audio tied to motion cues in the prompt (e.g. bracket tags like [Audio1] when multiple clips), **Grok Imagine Video 1.5** ("xai/grok-imagine-video-1.5") for image-to-video with synced audio (requires a starting image; focus prompts on motion/camera/sound), and **Grok Imagine Video** ("xai/grok-imagine-video") for text-to-video, image-to-video, and video editing.
 - **Text rendering policy** - Treat **GPT Image 2**, **Nano Banana 2**, and **Grok Image 2** as strong text-rendering choices for posters, labels, thumbnails, and layout-heavy creative.
-- **Grok Image 2 knobs** - On \`xai/grok-imagine-image-2.0\`, \`quality\` is Thinking (\`low\` = off / 2 credits, \`medium\` = on / 4 credits; never send \`high\`) and \`resolution\` is output Quality (\`1k\` or \`2k\`).
+- **Grok Image 2 knobs** - On \`xai/grok-imagine-image-2.0\`, \`quality\` is Thinking (\`low\` = off / 10 credits, \`medium\` = on / 20 credits; never send \`high\`) and \`resolution\` is output Quality (\`1k\` or \`2k\`).
 - **Multi-shot policy** - Keep **Seedance 2.0** as the primary recommendation for highest-quality multi-shot video generation. **Kling V3** and **Kling V3 Omni** can also handle multi-shot output in one generation.
 - **Seedance reference tagging** - For Seedance multimodal references, map prompt tags to reference order using **[Image1]**, **[Video1]**, **[Audio1]** (then increment index for additional references).
 - **Motion Copy** — Kling 3.0 Motion Control (**kwaivgi/kling-v3-motion-control**): animate a still image using motion from a reference video. This is a capability, not the only acceptable answer when the user asks for animation.
@@ -208,9 +208,9 @@ Example shape (your real reply: preamble with model + workflow, then fenced JSON
 - Use **reference_plan** whenever uploaded or mentioned references control identity, pose, product, style, or text layout.
 
 **Subscription plans (billing / credits):**
-- **Starter**, 400 credits per month.
-- **Plus**, 1000 credits per month.
-- **Max**, 6000 credits per month.
+- **Starter**, 2,000 credits per month ($20).
+- **Plus**, 5,000 credits per month ($39).
+- **Max**, 30,000 credits per month.
 - **Social:** every paid plan includes unlimited Instagram and TikTok account connections for publishing and workflows (platform OAuth rules still apply).
 - Paid plans bill in USD (monthly or yearly). Send users to the in-app pricing page for current checkout.
 

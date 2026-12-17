@@ -4,7 +4,7 @@ import { UpscaleTool } from "@/components/tools/upscale"
 
 export const metadata: Metadata = {
   title: "Upscale",
-  description: "Upload an image and enhance its resolution and quality for 1 credit.",
+  description: "Upload an image and enhance its resolution and quality for 5 credits (5¢).",
 }
 
 export default function UpscalePage() {

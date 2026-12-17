@@ -6,14 +6,14 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role"
 
 /** Monthly credit grants per Fanvue plan (Presence Studio). */
 export const FANVUE_MONTHLY_CREDITS: Record<FanvuePlanKey, number> = {
-  free: 10,
-  starter: 200,
-  pro: 1000,
+  free: 50,
+  starter: 1000,
+  pro: 5000,
 }
 
-function getFanvueCreditItemUuid(credits: FanvueCreditPack["credits"]): string | undefined {
-  return process.env[`FANVUE_ITEM_CREDITS_${credits}_UUID`]?.trim() ||
-    process.env[`NEXT_PUBLIC_FANVUE_ITEM_CREDITS_${credits}_UUID`]?.trim()
+function getFanvueCreditItemUuid(itemKey: FanvueCreditPack["itemKey"]): string | undefined {
+  return process.env[`FANVUE_ITEM_CREDITS_${itemKey}_UUID`]?.trim() ||
+    process.env[`NEXT_PUBLIC_FANVUE_ITEM_CREDITS_${itemKey}_UUID`]?.trim()
 }
 
 type FanvueAppPricing = {
@@ -54,7 +54,7 @@ export function getFanvueCreditPackAvailability(
   pack: FanvueCreditPack,
   catalog: FanvueAppPricing | null,
 ) {
-  const itemUuid = getFanvueCreditItemUuid(pack.credits)?.toLowerCase()
+  const itemUuid = getFanvueCreditItemUuid(pack.itemKey)?.toLowerCase()
   const item = itemUuid ? catalog?.pricingPlans.find((entry) => entry.uuid?.toLowerCase() === itemUuid) : undefined
   const matches = item?.billingType === "one_time" && item.price === pack.amountCents && item.currencyCode === "USD"
   const url = matches && item.status === "active" ? item.checkoutUrl : null
@@ -67,7 +67,7 @@ export function getFanvueCreditPackAvailability(
 }
 
 export async function getFanvueCreditCheckoutUrl(pack: FanvueCreditPack): Promise<string | null> {
-  if (!getFanvueCreditItemUuid(pack.credits)) return null
+  if (!getFanvueCreditItemUuid(pack.itemKey)) return null
   return getFanvueCreditPackAvailability(pack, await getFanvueCreditCatalog()).checkoutUrl
 }
 
@@ -93,9 +93,9 @@ export function creditsForFanvuePlanUuid(planUuid: string | null | undefined): n
 export function findFanvueCreditPackByItemUuid(itemUuid: string | null | undefined): FanvueCreditPack | undefined {
   if (!itemUuid?.trim()) return undefined
   const normalized = itemUuid.trim().toLowerCase()
-  return FANVUE_CREDIT_PACKS.find(({ credits }) =>
-    getFanvueCreditItemUuid(credits)?.toLowerCase() === normalized ||
-    process.env[`NEXT_PUBLIC_FANVUE_ITEM_CREDITS_${credits}_UUID`]?.trim().toLowerCase() === normalized
+  return FANVUE_CREDIT_PACKS.find(({ itemKey }) =>
+    getFanvueCreditItemUuid(itemKey)?.toLowerCase() === normalized ||
+    process.env[`NEXT_PUBLIC_FANVUE_ITEM_CREDITS_${itemKey}_UUID`]?.trim().toLowerCase() === normalized
   )
 }
 

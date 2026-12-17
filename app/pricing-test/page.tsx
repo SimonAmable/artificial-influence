@@ -20,7 +20,7 @@ const monthlyPlans = [
     price: 20.00,
     priceId: 'price_1SrXZ0K2MiVk67BiQY0XpX7z', // TEST MODE
     interval: 'month',
-    credits: 500,
+    credits: 2500,
     features: [
       {
         name: 'Access to all AI models',
@@ -52,7 +52,7 @@ const monthlyPlans = [
     price: 100.0,
     priceId: 'price_1SrXZDK2MiVk67Bi0Y57icpS', // TEST MODE, legacy test price; update in Stripe dashboard + here to match $100
     interval: 'month',
-    credits: 3000,
+    credits: 15000,
     features: [
       {
         name: 'Access to all AI models',

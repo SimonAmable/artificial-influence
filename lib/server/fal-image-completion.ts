@@ -168,7 +168,7 @@ export async function completeFalPendingImageAdmin(
     .limit(1)
     .maybeSingle()
 
-  const costPerOutput = Math.max(1, Number((modelRow.data as { model_cost?: number } | null)?.model_cost ?? 2) || 2)
+  const costPerOutput = Math.max(1, Number((modelRow.data as { model_cost?: number } | null)?.model_cost ?? 10) || 10)
   const requiredCredits = Math.max(
     1,
     Number(row.quoted_credits ?? costPerOutput * urls.length) || costPerOutput * urls.length,

@@ -252,7 +252,7 @@ export function MetadataRemoverTool({
           originalSizeBytes: selectedImage.file.size,
         })
         toast.success("Done", {
-          description: `1 credit used.`,
+          description: `5 credits used.`,
         })
         return
       }

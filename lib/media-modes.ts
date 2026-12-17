@@ -120,7 +120,15 @@ export function validate(mode: Mode, raw: Inputs, uploadPrefix: string) {
 }
 
 // Retail credits, shared by the picker and server. Auto-length video is disabled.
+/** The mode prices below were set when 1 credit was 5¢. Credits are now 1¢. */
+const LEGACY_CREDIT_SCALE = 5
+
+/** Credits a mode run costs (1 credit = 1¢). */
 export function quote(mode: Mode, input: Inputs) {
+  return LEGACY_CREDIT_SCALE * quoteLegacyCredits(mode, input)
+}
+
+function quoteLegacyCredits(mode: Mode, input: Inputs) {
   const resolution = String(input.resolution ?? "").toLowerCase()
   const count = (key: string) =>
     Array.isArray(input[key]) ? input[key].length : 0

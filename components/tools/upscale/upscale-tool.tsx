@@ -272,7 +272,7 @@ export function UpscaleTool() {
                       <Sparkle className="size-4" weight="fill" />
                       Upscale
                     </Button>
-                    <p className="text-xs text-white/70">1 credit</p>
+                    <p className="text-xs text-white/70">5 credits</p>
                   </div>
                 )}
               </div>

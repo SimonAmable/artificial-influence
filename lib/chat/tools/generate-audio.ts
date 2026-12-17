@@ -106,7 +106,7 @@ export function createGenerateAudioTool({
         supabase
       )
       if (!hasCredits) {
-        throw new Error("Insufficient credits. Audio generation costs 1 credit.")
+        throw new Error("Insufficient credits. Audio generation costs 5 credits (5¢).")
       }
 
       const result = await synthesizeSpeech({

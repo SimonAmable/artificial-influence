@@ -467,7 +467,7 @@ Images, videos, Carousel Shots, and upscales use credits. Fast models cost less.
 
 Failed generations refund automatically. You only pay for successful results.
 
-Your balance sits in the header (coin control) and under Settings → Credits. Plans grant a monthly allotment; one-time packs top up when you need more. Exact plan sizes and billing portals differ by product, but the credit meter and model picker work the same way. A $10 top-up is 200 credits (~5¢ each).
+Your balance sits in the header (coin control) and under Settings → Credits. Plans grant a monthly allotment; one-time packs top up when you need more. Exact plan sizes and billing portals differ by product, but the credit meter and model picker work the same way. 1 credit = 1¢, so a $10 top-up is 1,000 credits.
 
 Pick a model inside each tool. Use a fast, lower-cost model to test ideas. Use a premium model when a concept already looks promising.
 
@@ -505,7 +505,7 @@ Failed generations always refund. Credits return automatically when a job fails.
       },
       {
         title: "Balance, plans, and packs",
-        body: `Check the coin in the header or Settings → Credits. Plans add monthly credits; packs are one-time top-ups on Pricing. $10 buys 200 credits. Whatever you do not spend stays.
+        body: `Check the coin in the header or Settings → Credits. Plans add monthly credits; packs are one-time top-ups on Pricing. 1 credit = 1¢, so $10 buys 1,000 credits. Whatever you do not spend stays.
 
 Buy credits during a batch so you do not stall on a strong idea, or buy ahead knowing they will not disappear.`,
         ctaLabel: "Open Pricing",
@@ -547,7 +547,7 @@ Draft motion on a cheaper/faster option, then spend on a premium pass only for f
       rows: [
         {
           label: "$10 of credits",
-          values: ["200", "200", "~1,000"],
+          values: ["1,000", "200", "~1,000"],
         },
         {
           label: "Stills",
@@ -559,7 +559,7 @@ Draft motion on a cheaper/faster option, then spend on a premium pass only for f
         },
         {
           label: "Multi-angle",
-          values: ["4–8 credits (~$0.20–$0.40)", "32 credits (~$1.60)", "60 credits (~$0.60)"],
+          values: ["20–40 credits ($0.20–$0.40)", "32 credits (~$1.60)", "60 credits (~$0.60)"],
         },
         {
           label: "Credits expire?",
@@ -567,7 +567,7 @@ Draft motion on a cheaper/faster option, then spend on a premium pass only for f
         },
       ],
       footnote:
-        "Studio: $10 = 200 credits, Nano Banana 2 Lite @ 2 cr, and credits never expire. dirtybunny.ai (PixelBunny): $10 = 200 credits @ 5¢, 8 cr / gen; multi-angle ~32 cr. Prism: NB2 @ 15 cr (~$0.01 / credit); multi-angle ~60 cr.",
+        "Studio: $10 = 1,000 credits (1 credit = 1¢), Nano Banana 2 Lite @ 10 cr, and credits never expire. dirtybunny.ai (PixelBunny): $10 = 200 credits @ 5¢, 8 cr / gen; multi-angle ~32 cr. Prism: NB2 @ 15 cr (~$0.01 / credit); multi-angle ~60 cr.",
       sources: [
         { label: "PixelBunny guides", href: "https://pixelbunny.ai/guides" },
         { label: "How credits work", href: "https://pixelbunny.ai/guides/credits-and-pricing" },

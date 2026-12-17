@@ -543,7 +543,7 @@ export const ImageGenNodeComponent = React.memo(({ id, data, selected }: NodePro
         if (res.status === 402) {
           showCreditsUpsellToast({
             message: msg,
-            description: "Remove background costs 1 credit.",
+            description: "Remove background costs 5 credits (5¢).",
             toastId: `canvas-image-node-credits-upsell-${id}`,
           })
         } else {

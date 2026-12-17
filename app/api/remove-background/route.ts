@@ -12,7 +12,7 @@ const REMOVE_BG_MODEL_ID = 'fottoai/remove-bg-2';
  */
 const REMOVE_BG_MODEL_VERSION =
   'fottoai/remove-bg-2:d748bcc6882e5567ffe1468356323e6345736494dd9b827ff2871a68fca79be5';
-const CREDITS_COST = 1;
+const CREDITS_COST = 5;
 const USER_FACING_FAILURE = 'Remove background failed. Please try again.';
 
 function coerceUrl(value: unknown): string | null {

@@ -301,7 +301,7 @@ const baseMegaNavGroups: MegaNavGroup[] = [
           {
             path: "/upscale",
             label: "Upscale",
-            description: "Enhance resolution (1 credit)",
+            description: "Enhance resolution (5 credits)",
             iconPhosphor: "arrows-out",
           },
           {

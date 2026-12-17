@@ -168,7 +168,7 @@ export async function POST(request: NextRequest) {
     )
     if (!hasCredits) {
       return NextResponse.json(
-        { error: "Insufficient credits. Audio generation costs 1 credit." },
+        { error: "Insufficient credits. Audio generation costs 5 credits (5¢)." },
         { status: 402 }
       )
     }

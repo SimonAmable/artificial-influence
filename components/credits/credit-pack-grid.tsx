@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { createClient } from '@/lib/supabase/client';
 import { CREDIT_PACK_CENTS_PER_CREDIT } from '@/lib/credit-packs';
+import { NANO_BANANA_2_LITE_CREDITS_PER_IMAGE } from '@/lib/pricing-output-estimates';
 import { FANVUE_CREDIT_PACKS, findFanvueCreditPack } from '@/lib/fanvue/credit-packs';
 import { fetchFanvueBillingUrl } from '@/lib/fanvue/open-billing-client';
 import { isPresenceProduct } from '@/lib/product/require-presence';
@@ -124,7 +125,7 @@ export function CreditPackGrid({ className, redirectPath = '/pricing' }: CreditP
                     {pack.credits.toLocaleString()} credits
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    ~ {(pack.credits / 2).toLocaleString()} Nano Banana images
+                    ~ {Math.floor(pack.credits / NANO_BANANA_2_LITE_CREDITS_PER_IMAGE).toLocaleString()} Nano Banana images
                   </p>
                 </div>
 

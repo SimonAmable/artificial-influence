@@ -16,8 +16,8 @@ const quote = quoteViralCloneSelection({
   includeImportFee: true,
 })
 
-assert.equal(quote.itemCredits, 4 + 5 * 8)
-assert.equal(quote.importCredit, 1)
-assert.equal(quote.totalCredits, quote.itemCredits + 1)
+assert.equal(quote.itemCredits, 20 + 5 * 40)
+assert.equal(quote.importCredit, 5)
+assert.equal(quote.totalCredits, quote.itemCredits + 5)
 
 console.log("viral cloner pricing tests passed")

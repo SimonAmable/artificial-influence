@@ -438,7 +438,7 @@ export function createGenerateImageTool({
       quality: z
         .enum(["low", "medium", "high"])
         .optional()
-        .describe("Optional image quality. For Grok Image 2 this is Thinking: `low` is off (2 credits) and `medium` is on (4 credits); `high` is treated as `medium`. For GPT Image 2 use low, medium, or high."),
+        .describe("Optional image quality. For Grok Image 2 this is Thinking: `low` is off (10 credits) and `medium` is on (20 credits); `high` is treated as `medium`. For GPT Image 2 use low, medium, or high."),
       variantCount: z
         .number()
         .int()

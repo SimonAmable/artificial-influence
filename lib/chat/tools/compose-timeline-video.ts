@@ -11,7 +11,7 @@ import { resolveThreadMediaRowsForTimelineCompose } from "@/lib/chat/thread-medi
 import { createMissingFfmpegMessage, resolveFfprobeBinaryPath } from "@/lib/server/ffmpeg-binaries"
 import { COMPOSITION_ASPECT_PRESETS } from "@/lib/video-editor/composition-presets"
 
-const COMPOSE_TIMELINE_CREDITS = 2
+const COMPOSE_TIMELINE_CREDITS = 10
 const MAX_SEGMENTS = 15
 const MAX_AUDIO_SEGMENTS = 8
 const MAX_OUTPUT_DURATION_SEC = 120

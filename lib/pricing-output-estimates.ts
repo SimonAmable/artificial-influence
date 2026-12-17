@@ -1,7 +1,7 @@
 /** Marketing credit-to-output estimates for pricing cards (typical defaults). */
 
-export const NANO_BANANA_2_LITE_CREDITS_PER_IMAGE = 2;
-export const VEO_31_FAST_CREDITS_PER_SECOND = 6;
+export const NANO_BANANA_2_LITE_CREDITS_PER_IMAGE = 10;
+export const VEO_31_FAST_CREDITS_PER_SECOND = 30;
 /** Marketing default clip length for plan-card video estimates. */
 export const VEO_31_FAST_FEATURED_CLIP_SECONDS = 5;
 export const VEO_31_FAST_CREDITS_PER_5S_VIDEO =
@@ -29,82 +29,82 @@ export const PRICING_ESTIMATE_MODELS = [
   {
     id: 'nano-banana-2',
     name: 'Nano Banana 2',
-    creditsPerUnit: 2,
-    creditsPerUnitMax: 8,
+    creditsPerUnit: 10,
+    creditsPerUnitMax: 40,
     unit: 'image',
   },
   {
     id: 'nano-banana-pro',
     name: 'Nano Banana Pro',
-    creditsPerUnit: 4,
-    creditsPerUnitMax: 10,
+    creditsPerUnit: 20,
+    creditsPerUnitMax: 50,
     unit: 'image',
   },
   {
     id: 'gpt-image-2',
     name: 'GPT Image 2',
-    creditsPerUnit: 2,
-    creditsPerUnitMax: 8,
+    creditsPerUnit: 10,
+    creditsPerUnitMax: 40,
     unit: 'image',
   },
   {
     id: 'gpt-image-2.5-flare',
     name: 'GPT Image 2.5 Flare',
-    creditsPerUnit: 1,
-    creditsPerUnitMax: 16,
+    creditsPerUnit: 5,
+    creditsPerUnitMax: 80,
     unit: 'image',
   },
   {
     id: 'gpt-image-2.5-sunburst',
     name: 'GPT Image 2.5 Sunburst',
-    creditsPerUnit: 1,
-    creditsPerUnitMax: 16,
+    creditsPerUnit: 5,
+    creditsPerUnitMax: 80,
     unit: 'image',
   },
   {
     id: 'seedream-5',
     name: 'Seedream 5.0',
-    creditsPerUnit: 3,
-    creditsPerUnitMax: 6,
+    creditsPerUnit: 15,
+    creditsPerUnitMax: 30,
     unit: 'image',
   },
   {
     id: 'veo-3.1-fast',
     name: 'Veo 3.1 Fast',
-    creditsPerUnit: 4,
+    creditsPerUnit: 20,
     creditsPerUnitMax: VEO_31_FAST_CREDITS_PER_SECOND,
     unit: 'second',
   },
   {
     id: 'seedance-2.5',
     name: 'Seedance 2.5',
-    creditsPerUnit: 18,
+    creditsPerUnit: 90,
     unit: 'second',
   },
   {
     id: 'seedance-2.0-mini',
     name: 'Seedance 2.0 Mini',
-    creditsPerUnit: 6,
+    creditsPerUnit: 30,
     unit: 'second',
   },
   {
     id: 'seedance-2.0',
     name: 'Seedance 2.0',
-    creditsPerUnit: 10,
+    creditsPerUnit: 50,
     unit: 'second',
   },
   {
     id: 'kling-v2.6',
     name: 'Kling V2.6 Pro',
-    creditsPerUnit: 3,
-    creditsPerUnitMax: 6,
+    creditsPerUnit: 15,
+    creditsPerUnitMax: 30,
     unit: 'second',
   },
   {
     id: 'happy-horse-1.1',
     name: 'Happy Horse 1.1',
-    creditsPerUnit: 6,
-    creditsPerUnitMax: 12,
+    creditsPerUnit: 30,
+    creditsPerUnitMax: 60,
     unit: 'second',
   },
 ] as const satisfies readonly PricingEstimateModel[];

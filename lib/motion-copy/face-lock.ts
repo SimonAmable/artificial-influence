@@ -14,8 +14,8 @@ export type FalKlingMotionControlEndpoint =
 
 /** Per-second credits when routing motion copy through fal for face lock. */
 export const FACE_LOCK_CREDITS_PER_SECOND = {
-  std: 8,
-  pro: 10,
+  std: 40,
+  pro: 50,
 } as const
 
 export function parseFaceLockMode(value: unknown): FaceLockMode {

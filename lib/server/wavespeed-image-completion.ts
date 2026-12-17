@@ -131,7 +131,7 @@ export async function completeWaveSpeedPendingImageAdmin(
     .order("is_active", { ascending: false })
     .limit(1)
     .maybeSingle()
-  const costPerOutput = Math.max(1, Number((modelRow.data as { model_cost?: number } | null)?.model_cost ?? 4) || 4)
+  const costPerOutput = Math.max(1, Number((modelRow.data as { model_cost?: number } | null)?.model_cost ?? 20) || 20)
   const requiredCredits = Math.max(
     1,
     Number(row.quoted_credits ?? costPerOutput * urls.length) || costPerOutput * urls.length,

@@ -102,17 +102,17 @@ export async function POST(request: NextRequest) {
 
     const pricingQuote =
       hasVideo
-        ? { quotedCredits: 10, predictedDurationSeconds: sourceDurationSeconds }
+        ? { quotedCredits: 50, predictedDurationSeconds: sourceDurationSeconds }
         : resolveVideoPricingQuote({
             modelIdentifier: 'veed/fabric-1.0',
-            modelCost: 10,
-            modelCostPerSecond: 6,
+            modelCost: 50,
+            modelCostPerSecond: 30,
             pricingConfig: {
               strategy: 'per_second',
-              defaultCreditsPerSecond: 6,
+              defaultCreditsPerSecond: 30,
               tiers: [
-                { match: { resolution: '480p' }, creditsPerSecond: 4 },
-                { match: { resolution: '720p' }, creditsPerSecond: 6 },
+                { match: { resolution: '480p' }, creditsPerSecond: 20 },
+                { match: { resolution: '720p' }, creditsPerSecond: 30 },
               ],
             },
             resolution,

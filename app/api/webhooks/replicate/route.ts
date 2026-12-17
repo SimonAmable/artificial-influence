@@ -257,7 +257,7 @@ export async function POST(request: NextRequest) {
       .limit(1)
       .maybeSingle()
 
-    const defaultCost = pendingGeneration.type === "video" ? 10 : 2
+    const defaultCost = pendingGeneration.type === "video" ? 50 : 10
     const costPerOutput = Math.max(
       1,
       Number((modelRow.data as { model_cost?: number } | null)?.model_cost ?? defaultCost) || defaultCost,

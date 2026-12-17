@@ -89,5 +89,22 @@ export async function buildSelectedReferenceContext(
     }
   }
 
+  // Characters picked in the prompt bar that only exist as generations (no
+  // library asset yet) carry their image URL directly.
+  const generationCharacters = selectedRefs.filter(
+    (ref) =>
+      ref.category === "asset" &&
+      ref.id.startsWith("generation:") &&
+      typeof ref.assetUrl === "string" &&
+      /^https:\/\//.test(ref.assetUrl),
+  )
+  if (generationCharacters.length > 0) {
+    sections.push(
+      `User-selected character for this turn (use as the identity reference):\n${generationCharacters
+        .map((ref) => `- ${ref.label} (image, character): ${ref.assetUrl}`)
+        .join("\n")}`,
+    )
+  }
+
   return sections.join("\n\n").trim()
 }

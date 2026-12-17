@@ -1,8 +1,8 @@
 export const VIRAL_CLONER_TOOL = "viral_cloner" as const
 
-export const VIRAL_CLONER_IMAGE_CREDITS = 4
-export const VIRAL_CLONER_VIDEO_CREDITS_PER_SECOND = 8
-export const VIRAL_CLONER_IMPORT_CREDIT = 1
+export const VIRAL_CLONER_IMAGE_CREDITS = 20
+export const VIRAL_CLONER_VIDEO_CREDITS_PER_SECOND = 40
+export const VIRAL_CLONER_IMPORT_CREDIT = 5
 
 export const VIRAL_CLONER_QWEN_MODEL = "wavespeed-ai/qwen-image-2.1" as const
 export const VIRAL_CLONER_QWEN_RESOLUTION = "1.5k" as const
