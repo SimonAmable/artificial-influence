@@ -8,6 +8,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { AIChatDesktopDock, AIChatProvider } from "@/components/ai-chat"
 import { Analytics } from "@vercel/analytics/next"
 import { AffiliateRefCapture } from "@/components/affiliate/affiliate-ref-capture"
+import { ReferralClaim } from "@/components/referrals/referral-claim"
 import { SitewideJsonLd } from "@/components/seo/sitewide-jsonld"
 import { getSiteBaseUrl } from "@/lib/seo/site-url"
 import { PricingUpsellController } from "@/components/pricing/pricing-upsell-controller"
@@ -71,6 +72,7 @@ export default function RootLayout({
             <AIChatProvider>
               <LayoutModeProviderWrapper>
                 <AffiliateRefCapture />
+                <ReferralClaim />
                 <Header />
                 <div className="flex w-full items-start">
                   <main className="min-w-0 flex-1">{children}</main>

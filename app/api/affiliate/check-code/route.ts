@@ -21,11 +21,16 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  const { data: row } = await admin
-    .from('affiliates')
-    .select('id')
-    .eq('code', normalized)
-    .maybeSingle()
+  const [{ data: row }, { data: pending }] = await Promise.all([
+    admin.from('affiliates').select('id').eq('code', normalized).maybeSingle(),
+    admin
+      .from('affiliate_applications')
+      .select('id')
+      .eq('requested_code', normalized)
+      .eq('status', 'pending')
+      .limit(1)
+      .maybeSingle(),
+  ])
 
-  return NextResponse.json({ available: !row })
+  return NextResponse.json({ available: !row && !pending })
 }

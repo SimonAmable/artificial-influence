@@ -13,6 +13,9 @@ import {
 import { createServiceRoleClient } from "@/lib/supabase/service-role"
 import { readFanvueCreditPurchaseUserId } from "@/lib/fanvue/credit-purchase-reference"
 import { getBoundAccount, isFanvueUserId } from "@/lib/fanvue/sign-in"
+import { ensureAffiliateReferral } from "@/lib/affiliate/webhook"
+import { AFFILIATE_COMMISSION_RATE } from "@/lib/affiliate/utils"
+import { recordReferralPurchase } from "@/lib/referrals/server"
 
 export type FanvueSubscriptionMe = {
   appUuid?: string
@@ -312,6 +315,11 @@ export async function handleFanvuePaymentSucceeded(payload: FanvuePaymentPayload
     }
 
     await fulfillFanvueCreditPack({ userId, credits: pack.credits, invoiceId: payload.id, amountCents })
+    await recordReferralPurchase(getServiceClient(), {
+      userId,
+      purchaseKey: `fanvue-invoice:${payload.id}`,
+      purchaseCredits: pack.credits,
+    })
     return
   }
 
@@ -337,6 +345,66 @@ export async function handleFanvuePaymentSucceeded(payload: FanvuePaymentPayload
       planUuid: payload.item?.uuid ?? null,
       invoiceId,
     })
+
+    const paidCents = typeof payload.gross === "number" && Number.isInteger(payload.gross) ? payload.gross : 0
+    if (paidCents > 0 && payload.id) {
+      if (billingReason === "subscription_initial") {
+        await recordReferralPurchase(getServiceClient(), {
+          userId,
+          purchaseKey: `fanvue-subscription:${subscriptionId}`,
+          purchaseCredits: creditsForFanvuePlanUuid(payload.item?.uuid ?? null),
+        })
+      }
+      await recordFanvueAffiliateCommission({ userId, invoiceId: payload.id, amountCents: paidCents })
+    }
+  }
+}
+
+/**
+ * Cash commission for affiliates on Fanvue subscription payments, mirroring the Stripe
+ * invoice path (the agreement covers subscription payments only): the user must have
+ * arrived through an active affiliate's ?ref= link. Never throws.
+ */
+async function recordFanvueAffiliateCommission(params: {
+  userId: string
+  invoiceId: string
+  amountCents: number
+}): Promise<void> {
+  if (params.amountCents <= 0) return
+  try {
+    const supabase = getServiceClient()
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("affiliate_ref_code")
+      .eq("id", params.userId)
+      .maybeSingle()
+    const code = (profile as { affiliate_ref_code?: string | null } | null)?.affiliate_ref_code
+    if (!code) return
+
+    await ensureAffiliateReferral(supabase, { referredUserId: params.userId, affiliateCodeRaw: code })
+
+    const { data: referral } = await supabase
+      .from("affiliate_referrals")
+      .select("id, affiliate_id, commission_eligible_until")
+      .eq("referred_user_id", params.userId)
+      .maybeSingle()
+    if (!referral || new Date(referral.commission_eligible_until) < new Date()) return
+
+    const { error } = await supabase.from("affiliate_commissions").insert({
+      affiliate_id: referral.affiliate_id,
+      referral_id: referral.id,
+      stripe_invoice_id: `fanvue:${params.invoiceId}`,
+      invoice_amount_cents: params.amountCents,
+      commission_rate: AFFILIATE_COMMISSION_RATE,
+      commission_amount_cents: Math.round(params.amountCents * AFFILIATE_COMMISSION_RATE),
+      currency: "usd",
+      status: "pending",
+    })
+    if (error && error.code !== "23505") {
+      console.error("[fanvue/billing] affiliate commission insert failed:", error.message)
+    }
+  } catch (error) {
+    console.error("[fanvue/billing] affiliate commission failed:", error)
   }
 }
 

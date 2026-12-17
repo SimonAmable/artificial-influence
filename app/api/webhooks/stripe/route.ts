@@ -7,6 +7,7 @@ import {
   ensureAffiliateReferral,
   recordAffiliateCommissionFromInvoice,
 } from '@/lib/affiliate/webhook';
+import { recordReferralPurchase } from '@/lib/referrals/server';
 
 // Initialize Supabase with service role for webhook operations
 const supabaseAdmin = createClient(
@@ -198,6 +199,13 @@ async function handleCreditPackCheckoutSessionCompleted(
   }
 
   const result = Array.isArray(data) ? data[0] : null;
+  if (result?.purchase_user_id && result.purchase_credits > 0) {
+    await recordReferralPurchase(supabaseAdmin, {
+      userId: result.purchase_user_id,
+      purchaseKey: `stripe-checkout:${session.id}`,
+      purchaseCredits: result.purchase_credits,
+    });
+  }
   console.log(
     `Credit pack fulfilled for Checkout Session ${session.id}:`,
     result ?? { paymentIntentId }
@@ -243,6 +251,19 @@ async function handleCheckoutSessionCompleted(
     await grantMonthlyCredits(userId, subscriptionId, priceId, {
       allowIncompleteForInitialGrant: true,
     });
+
+    if (session.payment_status === 'paid') {
+      const { data: planCredits } = await supabaseAdmin.rpc('get_monthly_credits_for_price_id', {
+        price_id: priceId,
+      });
+      if (typeof planCredits === 'number' && planCredits > 0) {
+        await recordReferralPurchase(supabaseAdmin, {
+          userId,
+          purchaseKey: `stripe-subscription:${subscriptionId}`,
+          purchaseCredits: planCredits,
+        });
+      }
+    }
   }
 
   await ensureAffiliateReferral(supabaseAdmin, {

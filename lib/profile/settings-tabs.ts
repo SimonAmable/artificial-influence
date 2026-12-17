@@ -60,10 +60,10 @@ export const SETTINGS_TABS: SettingsTabItem[] = [
   },
   {
     id: "affiliate",
-    label: "Affiliate",
-    description: "Affiliate program and referral links",
+    label: "Referrals",
+    description: "Invite friends for free credits, or apply to be an affiliate",
     icon: HandCoins,
-    searchKeywords: ["settings", "referral", "partner", "commission"],
+    searchKeywords: ["settings", "referral", "invite", "free credits", "affiliate", "partner", "commission"],
   },
   {
     id: "feedback",

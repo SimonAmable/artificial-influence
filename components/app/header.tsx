@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { SettingsDropdown } from "@/components/app/settings-dropdown"
 import { GlobalSearchCommand } from "@/components/app/global-search-command"
+import { InviteHeaderButton } from "@/components/referrals/invite-header-button"
 import { useLayoutMode } from "@/components/shared/layout/layout-mode-context"
 import { createClient } from "@/lib/supabase/client"
 import {
@@ -225,8 +226,8 @@ export function Header() {
     <header className={cn(
       "fixed top-0 left-0 right-0 z-50 flex flex-col overflow-visible rounded-none pointer-events-auto"
     )}>
-      <div className="flex h-[52px] min-w-0 items-center justify-between gap-2 overflow-visible px-4">
-        <div className="flex min-w-0 shrink items-center gap-4 lg:gap-6">
+      <div className="flex h-[52px] min-w-0 items-center justify-between gap-2 overflow-visible px-3 sm:px-4">
+        <div className="flex min-w-0 shrink items-center gap-2.5 sm:gap-4 lg:gap-6">
           <Link
             href={user ? currentProduct.defaultSignedInRoute : "/"}
             className="relative flex shrink-0 items-center justify-center rounded-full p-0.5 transition-opacity hover:opacity-80"
@@ -382,7 +383,7 @@ export function Header() {
             </React.Suspense>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <GlobalSearchCommand
             open={searchOpen}
             onOpenChange={setSearchOpen}
@@ -390,6 +391,7 @@ export function Header() {
           />
           {loading ? null : user ? (
             <>
+              <InviteHeaderButton />
               <HeaderPillButton
                 type="button"
                 className="hidden shrink-0 items-center gap-1.5 tabular-nums sm:inline-flex"
@@ -418,11 +420,10 @@ export function Header() {
               </HeaderPillButton>
               <HeaderIconButton
                 asChild
-                className={
-                  pathname === "/history" || pathname === "/assets"
-                    ? "bg-secondary/70"
-                    : undefined
-                }
+                className={cn(
+                  "hidden sm:inline-flex",
+                  (pathname === "/history" || pathname === "/assets") && "bg-secondary/70",
+                )}
               >
                 <Link href="/assets?tab=history" aria-label="Open library history">
                   <FolderSimple className="h-[1.2rem] w-[1.2rem]" />

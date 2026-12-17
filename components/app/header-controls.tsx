@@ -12,7 +12,7 @@ export const headerPillClassName = cn(
   "h-auto min-h-9 px-3 py-1.5 text-sm font-semibold text-foreground",
 )
 
-export const headerIconClassName = cn(headerControlSurfaceClassName, "size-9")
+export const headerIconClassName = cn(headerControlSurfaceClassName, "size-8 sm:size-9")
 
 export function HeaderPillButton({
   className,
