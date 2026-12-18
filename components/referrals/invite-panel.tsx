@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import {
+  REFERRAL_EXAMPLE_CREDITS,
   REFERRAL_SIGNUP_BONUS_CREDITS,
   REFERRAL_HOLD_DAYS,
   REFERRAL_YEARLY_LIMIT,
@@ -19,9 +20,11 @@ import {
 export function InviteRulesText({ className }: { className?: string }) {
   return (
     <p className={cn("text-sm leading-relaxed text-muted-foreground", className)}>
-      Your friend gets {REFERRAL_SIGNUP_BONUS_CREDITS} free credits (
-      {formatCreditsAsDollars(REFERRAL_SIGNUP_BONUS_CREDITS)}) when they sign up. When they buy credits or
-      subscribe, you get the same credits, for up to {REFERRAL_YEARLY_LIMIT} friends a year.
+      When a friend you invite buys credits or a plan,{" "}
+      <span className="font-medium text-foreground">you get the same amount of credits, free</span>. They buy{" "}
+      {REFERRAL_EXAMPLE_CREDITS.toLocaleString()} credits, you get {REFERRAL_EXAMPLE_CREDITS.toLocaleString()} (
+      {formatCreditsAsDollars(REFERRAL_EXAMPLE_CREDITS)}). They also start with {REFERRAL_SIGNUP_BONUS_CREDITS} free
+      credits. Up to {REFERRAL_YEARLY_LIMIT} friends a year.
     </p>
   )
 }
@@ -156,7 +159,7 @@ export function InvitePanel({
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <h2 className="text-base font-semibold text-foreground">Invite a friend</h2>
+        <h2 className="text-base font-semibold text-foreground">Earn credits for every friend</h2>
         <InviteRulesText />
       </div>
       {error ? (

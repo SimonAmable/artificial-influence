@@ -1,6 +1,8 @@
 /** Invite-a-friend program rules. Keep in step with the referral SQL functions. */
 export const REFERRAL_YEARLY_LIMIT = 12
 export const REFERRAL_HOLD_DAYS = 14
+/** The purchase size used in "they buy X, you get X" copy ($20). */
+export const REFERRAL_EXAMPLE_CREDITS = 2000
 /** Free credits an invited friend gets when they sign up. Keep in step with claim_referral. */
 export const REFERRAL_SIGNUP_BONUS_CREDITS = 100
 

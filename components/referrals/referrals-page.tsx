@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { useReferralOverview } from "@/hooks/use-referral-overview"
 import {
+  REFERRAL_EXAMPLE_CREDITS,
   REFERRAL_SIGNUP_BONUS_CREDITS,
   REFERRAL_HOLD_DAYS,
   REFERRAL_STATUS_LABELS,
@@ -22,16 +23,16 @@ import {
 import { cn } from "@/lib/utils"
 
 const STEPS = [
-  { icon: LinkSimple, title: "Share your link", body: "Send it to friends who'd use the tools too." },
+  { icon: LinkSimple, title: "Share your link", body: "Send it to creators and friends who'd use the tools." },
   {
     icon: Gift,
-    title: "They get free credits",
-    body: `They get ${REFERRAL_SIGNUP_BONUS_CREDITS} free credits (${formatCreditsAsDollars(REFERRAL_SIGNUP_BONUS_CREDITS)}) when they sign up.`,
+    title: "They start free",
+    body: `They get ${REFERRAL_SIGNUP_BONUS_CREDITS} free credits (${formatCreditsAsDollars(REFERRAL_SIGNUP_BONUS_CREDITS)}) when they sign up with your link.`,
   },
   {
     icon: ShoppingBag,
-    title: "You get what they buy",
-    body: `When they buy credits or subscribe, the same credits land in your account after ${REFERRAL_HOLD_DAYS} days.`,
+    title: "You earn what they buy",
+    body: `They buy ${REFERRAL_EXAMPLE_CREDITS.toLocaleString()} credits, you get ${REFERRAL_EXAMPLE_CREDITS.toLocaleString()} free (${formatCreditsAsDollars(REFERRAL_EXAMPLE_CREDITS)}), ${REFERRAL_HOLD_DAYS} days after their purchase.`,
   },
 ]
 
@@ -72,7 +73,7 @@ export function ReferralsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-20 sm:pt-24">
       <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">Get free credits</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">Earn free credits</h1>
         <InviteRulesText className="max-w-xl text-base" />
       </div>
 
