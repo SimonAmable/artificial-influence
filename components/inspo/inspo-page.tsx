@@ -165,6 +165,20 @@ export function InspoPage({
   const [creator, setCreator] = React.useState<string | null>(null)
   const [sort, setSort] = React.useState<Sort>("outperformance")
   const [openPost, setOpenPost] = React.useState<InspoPost | null>(null)
+  const pinMark = React.useRef<HTMLDivElement>(null)
+  const [pinned, setPinned] = React.useState(false)
+
+  // Once the filter bar is pinned under the floating header, its background also fills behind the header.
+  React.useEffect(() => {
+    const el = pinMark.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setPinned(!e.isIntersecting && e.boundingClientRect.top < 60), {
+      rootMargin: "-56px 0px 0px 0px",
+      threshold: 0,
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
 
   const indexed = React.useMemo(() => library.posts.map((p) => ({ p, text: searchText(p) })), [library.posts])
 
@@ -278,7 +292,14 @@ export function InspoPage({
         </p>
       </header>
 
-      <div className="sticky top-14 z-20 -mx-4 bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 md:-mx-9 md:px-9">
+      <div ref={pinMark} aria-hidden className="h-px" />
+      <div
+        className={cn(
+          "sticky top-14 z-20 -mx-4 px-4 py-2 sm:-mx-6 sm:px-6 md:-mx-9 md:px-9",
+          pinned &&
+            "bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-14 before:bg-background",
+        )}
+      >
         <div role="toolbar" aria-label="Filters" className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto [&>*]:shrink-0">
           <div className="relative w-56 max-sm:w-40">
             <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
