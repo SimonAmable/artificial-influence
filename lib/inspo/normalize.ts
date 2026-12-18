@@ -9,6 +9,9 @@ const httpsUrl = (v: unknown): string | undefined => {
   return s && s.startsWith("https://") ? s : undefined
 }
 
+/** Analysis values that mean "nothing here"; shown as nothing. */
+const EMPTY_LABEL = new Set(["", "none", "n/a", "unknown", "null"])
+
 function normalizePost(raw: Raw): InspoPost | null {
   const id = str(raw.id)
   const handle = str(raw.handle)
@@ -40,7 +43,7 @@ function normalizePost(raw: Raw): InspoPost | null {
     comments: str(raw.comments) ?? "—",
     eng: raw.eng === null ? null : (str(raw.eng) ?? null),
     median: str(raw.median) ?? "—",
-    caption: typeof raw.caption === "string" ? raw.caption : "",
+    caption: typeof raw.caption === "string" && raw.caption !== "No caption" ? raw.caption : "",
     ratio: Math.min(Math.max(num(art.ratio, 0.8), 0.4), 2),
     blur: blur && blur.startsWith("data:image/") ? blur : undefined,
     avatar: httpsUrl(art.avatar),
@@ -54,7 +57,9 @@ function normalizePost(raw: Raw): InspoPost | null {
     insight: insight
       ? {
           labels: Object.fromEntries(
-            Object.entries((insight.labels ?? {}) as Raw).filter((e): e is [string, string] => typeof e[1] === "string"),
+            Object.entries((insight.labels ?? {}) as Raw).filter(
+              (e): e is [string, string] => typeof e[1] === "string" && !EMPTY_LABEL.has(e[1].trim().toLowerCase()),
+            ),
           ),
           transcript: str(insight.transcript) ?? null,
           sheet: httpsUrl(insight.sheet),

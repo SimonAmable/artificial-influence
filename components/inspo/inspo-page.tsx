@@ -255,7 +255,7 @@ export function InspoPage({
   const lockedCount = library.stats.lockedPosts
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 pt-6 pb-16 sm:px-6 md:px-9">
+    <div className="mx-auto w-full max-w-[1600px] px-4 pt-20 pb-16 sm:pt-24 sm:px-6 md:px-9">
       <header className="flex flex-col gap-3 pb-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h1 className="text-2xl font-extrabold tracking-[0.02em] uppercase sm:text-3xl">Viral Inspo</h1>
@@ -278,8 +278,8 @@ export function InspoPage({
         </p>
       </header>
 
-      <div className="sticky top-0 z-20 -mx-4 bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 md:-mx-9 md:px-9">
-        <div role="toolbar" aria-label="Filters" className="flex flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0">
+      <div className="sticky top-14 z-20 -mx-4 bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 md:-mx-9 md:px-9">
+        <div role="toolbar" aria-label="Filters" className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto [&>*]:shrink-0">
           <div className="relative w-56 max-sm:w-40">
             <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -357,7 +357,7 @@ export function InspoPage({
 
       {topCreators.length > 0 && (
         <section aria-label="Creators" className="mt-4">
-          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
             {topCreators.map((c) => {
               const on = creator === c.handle
               return (
