@@ -339,7 +339,7 @@ export function VideoInputBox({
   const nativeStudio = studioModel(selectedModel.identifier)
   const usesRefImageGallery = !!nativeStudio || isGenjutsu || isKlingV3Omni || isSeedance2 || isFalMultimodalVideo
   const totalDuration = Number(parameters.duration) || 5
-  const maxReferenceImages = nativeStudio ? (nativeStudio.name.startsWith("HappyWan")?50:nativeStudio.name.startsWith("FLUX")?8:10) : isGenjutsu
+  const maxReferenceImages = nativeStudio ? (nativeStudio.name.startsWith("HappyWan")?50:nativeStudio.name.startsWith("FLUX")?8:nativeStudio.name.startsWith("Muse")?20:10) : isGenjutsu
     ? GENJUTSU_MAX_REFERENCE_IMAGES
     : isSeedance2
       ? getSeedanceMaxReferenceImages(selectedModel.identifier)

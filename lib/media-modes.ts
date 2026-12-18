@@ -9,6 +9,8 @@ export type Field = {
   min?: number
   max?: number
   help?: string
+  /** Sent with its initial value but not shown as a control. */
+  hidden?: boolean
 }
 export type Mode = {
   id: string
@@ -138,8 +140,10 @@ function quoteLegacyCredits(mode: Mode, input: Inputs) {
         ? 6
         : 8
       : mode.name.startsWith("Seedance")
-        ? 3
-        : 5
+        ? 12
+        : mode.name.startsWith("Muse")
+          ? 3
+          : 5
     const scale =
       (
         {
@@ -154,11 +158,14 @@ function quoteLegacyCredits(mode: Mode, input: Inputs) {
       mode.mode === "edit-video" || input.task === "editing"
         ? 30
         : Number(input.duration || 5)
+    // Input clips are billed per second; Muse and Seedance count each one as a 5-second clip.
+    const perClip =
+      mode.name.startsWith("Muse") || mode.name.startsWith("Seedance") ? 5 : 15
     const references =
       count("reference_video_urls") +
       count("video_urls") +
       (input.video_url ? 1 : 0)
-    return Math.ceil(rate * scale * (seconds + 15 * references))
+    return Math.ceil(rate * scale * (seconds + perClip * references))
   }
   if (mode.kind === "audio") {
     if (input.video_url) return mode.mode === "video-dubbing" ? 90 : 135
@@ -185,11 +192,13 @@ function quoteLegacyCredits(mode: Mode, input: Inputs) {
       ? 26
       : mode.name.startsWith("Kling")
         ? 7
-        : mode.name.endsWith("Fast")
-          ? 2
-          : mode.name.startsWith("Nano")
-            ? 8
-            : 4
+        : mode.name.startsWith("Muse")
+          ? 1
+          : mode.name.endsWith("Fast")
+            ? 2
+            : mode.name.startsWith("Nano")
+              ? 2
+              : 4
   return Math.ceil(
     n *
       base *

@@ -230,7 +230,7 @@ export function useStudioMode(
     estimate = values
   }
   const active = fields.filter(
-    (f) => !["text", "prompt"].includes(f.key) && visible(f, values),
+    (f) => !f.hidden && !["text", "prompt"].includes(f.key) && visible(f, values),
   )
   const ratios = active
     .find((f) => f.key === "aspect_ratio")

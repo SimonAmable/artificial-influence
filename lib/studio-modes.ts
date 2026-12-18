@@ -17,12 +17,14 @@ export function family(base: Mode) {
   return modes.filter((m) => m.name === base.name && m.kind === base.kind)
 }
 const descriptions: Record<string, string> = {
-  "Nano Banana 3": "Create, mask, upscale and separate layers up to 8K.",
+  "Nano Banana 3": "Create and edit images up to 8K.",
   "Kling Image V4": "Generate single images, series or long layouts.",
   "Seedream 5.5": "Create, edit and separate images into layers.",
   HappyWan: "Animate a frame, edit a clip or extend it.",
   "HappyWan Prime": "Direct motion with images, video and audio.",
   "Seedance 2.5 Flash": "Animate frames or edit and extend a reference video.",
+  "Muse Image 2": "Create detailed images and graphics from a prompt, up to 10 at once.",
+  "Muse Video 2": "Generate videos with sound from text, images, or reference clips.",
 }
 export function withStudioModels(original: Model[], kind: "image" | "video") {
   if (!original.length) return original
@@ -89,6 +91,8 @@ export function resolveMode(base: Mode, choice: string, refs: References) {
     const target =
       clips === 1 && !n && !audio && base.name.startsWith("HappyWan")
         ? "edit-video"
+        : clips && base.name.startsWith("Muse")
+          ? "video-to-video"
         : clips || audio || n > 1
           ? "reference-to-video"
           : n || refs.end
