@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils"
 import { REFERRAL_SIGNUP_BONUS_CREDITS, formatCreditsAsDollars } from "@/lib/referrals/shared"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/app/turnstile-widget"
 
 type AuthMode = "login" | "signup"
 
@@ -51,6 +52,8 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
   const [showcaseDurationsMs, setShowcaseDurationsMs] = React.useState<Record<string, number>>({})
   const [error, setError] = React.useState<string | null>(null)
   const [message, setMessage] = React.useState<string | null>(null)
+  const [captchaToken, setCaptchaToken] = React.useState<string | null>(null)
+  const turnstileRef = React.useRef<TurnstileWidgetHandle>(null)
   const showcaseItems = React.useMemo(() => toShowcaseItems(), [])
   const router = useRouter()
   const pathname = usePathname()
@@ -110,6 +113,10 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
       toast.warning("Please enter both email and password.")
       return
     }
+    if (!captchaToken) {
+      toast.warning("Please complete the security check first.")
+      return
+    }
 
     setLoading(true)
     setError(null)
@@ -127,6 +134,7 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
           password,
           options: {
             emailRedirectTo: authCallbackUrl,
+            captchaToken,
           },
         })
 
@@ -140,6 +148,7 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
         const { error: signInError } = await supabase.auth.signInWithPassword({
           email,
           password,
+          options: { captchaToken },
         })
 
         if (signInError) throw signInError
@@ -160,6 +169,8 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
       setError(errorMessage)
       toast.error(errorMessage)
     } finally {
+      // Turnstile tokens are single-use; always request a fresh one.
+      turnstileRef.current?.reset()
       setLoading(false)
     }
   }
@@ -344,6 +355,8 @@ export function AuthForm({ defaultMode = "login" }: { defaultMode?: AuthMode }) 
                   minLength={6}
                   className="h-14 rounded-xl border-input bg-background text-base text-foreground placeholder:text-muted-foreground focus-visible:ring-primary/60"
                 />
+
+                {showEmailForm && <TurnstileWidget ref={turnstileRef} onToken={setCaptchaToken} />}
 
                 {error && (
                   <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
