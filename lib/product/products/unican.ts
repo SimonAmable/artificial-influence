@@ -28,6 +28,7 @@ export const unicanProduct: ProductConfig = {
   visibleRoutes: [
     "/",
     "/chat",
+    "/inspo",
     "/templates",
     "/slideshows",
     "/automations",

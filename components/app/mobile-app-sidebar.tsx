@@ -60,7 +60,7 @@ const FLAT_NAV_ITEMS: FlatNavItem[] = [
   { path: "/content",       label: "Content",       iconSrc: "/brand_icons/fanvue_logo.png", badge: "new", products: ["presence-studio"] },
   { path: "/autopost",      label: "Autopost",      icon: "paper-plane-tilt", badge: "new", hiddenFor: ["presence-studio"] },
   { path: "/ai-influencer", label: "AI Influencer", icon: "user",             badge: "new"  },
-  { path: "/explore",       label: "Explore",       icon: "magnifying-glass", badge: "new"  },
+  { path: "/inspo",         label: "Viral Inspo",   icon: "fire",             badge: "new"  },
   { path: "/image",         label: "Image",         icon: "image"                           },
   { path: "/video",         label: "Video",         icon: "video"                           },
   { path: "/audio",         label: "Audio",         icon: "microphone"                      },

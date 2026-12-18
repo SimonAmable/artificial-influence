@@ -186,11 +186,11 @@ const baseMegaNavGroups: MegaNavGroup[] = [
       },
     ],
   },
-  // {
-  //   label: "Explore",
-  //   path: "/explore",
-  //   badge: "new",
-  // },
+  {
+    label: "Viral Inspo",
+    path: "/inspo",
+    badge: "new",
+  },
   {
     label: "Image",
     path: "/image",

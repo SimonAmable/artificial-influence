@@ -15,6 +15,7 @@ import {
   DownloadSimple,
   FileArrowDown,
   FilmStrip,
+  Fire,
   Folder,
   FrameCorners,
   Image as ImageIcon,
@@ -73,6 +74,7 @@ export type NavIconKey =
   | "calendar-dots"
   | "currency-dollar"
   | "palette"
+  | "fire"
 
 export type NavIconComponent = Icon
 
@@ -94,6 +96,7 @@ export const NAV_ICON_MAP: Record<NavIconKey, NavIconComponent> = {
   "corners-in": CornersIn,
   video: VideoIcon,
   "film-strip": FilmStrip,
+  fire: Fire,
   "person-simple-run": PersonSimpleRun,
   microphone: MicrophoneIcon,
   "download-simple": DownloadSimple,

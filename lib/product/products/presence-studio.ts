@@ -29,6 +29,7 @@ export const presenceStudioProduct: ProductConfig = {
   visibleRoutes: [
     "/",
     "/chat",
+    "/inspo",
     "/templates",
     "/automations",
     "/content",
