@@ -93,6 +93,23 @@ export function formatFalClientError(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+const FAL_ACCOUNT_FAILURE_PATTERN = /exhausted balance|user is locked|top up your balance|insufficient (balance|credits|funds)|invalid (api )?key/i
+
+/**
+ * True when fal refused the request because of our account (balance ran out,
+ * account locked, bad key), not because of the user's input. Every fal model
+ * fails the same way until the account is fixed.
+ */
+export function isFalAccountFailure(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false
+  if (error.status !== 401 && error.status !== 403) return false
+  const detail = formatFalErrorBody(error.body as Record<string, unknown> | undefined) ?? ""
+  return FAL_ACCOUNT_FAILURE_PATTERN.test(detail) || error.status === 401
+}
+
+export const FAL_ACCOUNT_FAILURE_USER_MESSAGE =
+  "This model is temporarily unavailable. Your credits were refunded. Please try another model or try again later."
+
 const GENERIC_FAL_WEBHOOK_ERRORS = new Set([
   "fal generation failed",
   "unexpected status code: 422",

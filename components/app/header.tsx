@@ -397,12 +397,12 @@ export function Header() {
                 className="hidden shrink-0 items-center gap-1.5 tabular-nums sm:inline-flex"
                 aria-label={
                   credits !== null
-                    ? `${credits.toLocaleString()} credits — open plans and buy more`
-                    : "Credits — open plans and buy more"
+                    ? `${credits.toLocaleString()} credits — see pricing and buy more`
+                    : "Credits — see pricing and buy more"
                 }
                 onClick={() => {
                   void refreshCredits()
-                  openSettingsModal("credits")
+                  router.push("/pricing")
                 }}
               >
                 <Coin

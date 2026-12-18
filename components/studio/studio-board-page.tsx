@@ -10,6 +10,11 @@ import {
   type InfluencerInputSnapshot,
 } from "@/components/tools/influencer"
 import { ImageStudioToolInput } from "@/components/tools/image-studio"
+import { resolveStudioToolAspectRatio } from "@/lib/image/studio-tools/resolve-auto-aspect"
+import {
+  DEFAULT_STUDIO_TOOL_OUTPUT_TIER,
+  type StudioToolOutputTier,
+} from "@/lib/image/studio-tools/pricing"
 import { VideoInputBox } from "@/components/tools/video/video-input-box"
 import type { MultiShotItem } from "@/components/tools/video/multi-shot-editor"
 import { HeroToolTabs, type HeroToolTabId } from "@/components/dashboard/hero-tool-tabs"
@@ -198,6 +203,8 @@ export function StudioBoardPage({ projectId }: StudioBoardPageProps) {
   const [studioToolSceneImage, setStudioToolSceneImage] = React.useState<ImageUpload | null>(null)
   const [studioToolAdditionalInstructions, setStudioToolAdditionalInstructions] =
     React.useState("")
+  const [studioToolAspectRatio, setStudioToolAspectRatio] = React.useState("match_input_image")
+  const [studioToolOutputTier, setStudioToolOutputTier] = React.useState<StudioToolOutputTier>(DEFAULT_STUDIO_TOOL_OUTPUT_TIER)
   const [pendingCount, setPendingCount] = React.useState(0)
   const [fullscreenTile, setFullscreenTile] = React.useState<StudioTile | null>(null)
   const [editorTile, setEditorTile] = React.useState<StudioTile | null>(null)
@@ -223,6 +230,7 @@ export function StudioBoardPage({ projectId }: StudioBoardPageProps) {
   const viewportSaveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const canvasRef = React.useRef<StudioInfiniteCanvasHandle>(null)
   const cameraAnimCancelRef = React.useRef<(() => void) | null>(null)
+  const lastUserPanAtRef = React.useRef(0)
   const skipViewportPersistRef = React.useRef(false)
   const viewportRef = React.useRef(viewport)
   const tilesRef = React.useRef(tiles)
@@ -674,6 +682,12 @@ export function StudioBoardPage({ projectId }: StudioBoardPageProps) {
       })
 
       if (!options?.panToNew) return
+      // Don't yank the camera away from a generation the user just started: a finished
+      // earlier generation shows up as "new" here and would pull the view elsewhere.
+      const userTileInFlight = tilesRef.current.some(
+        (tile) => tile.status === "pending" && tile.generationId == null,
+      )
+      if (userTileInFlight || Date.now() - lastUserPanAtRef.current < 20_000) return
       const newcomers = laidOut.filter((tile) => !previousIds.has(tile.generationId ?? tile.id))
       if (newcomers.length > 0) {
         panToTiles(newcomers)
@@ -1437,6 +1451,8 @@ export function StudioBoardPage({ projectId }: StudioBoardPageProps) {
           sourceImage: studioToolSourceImage,
           sceneImage: studioToolSceneImage,
           additionalInstructions: studioToolAdditionalInstructions,
+        aspectRatio: studioToolAspectRatio,
+        outputTier: studioToolOutputTier,
         })
       } else if (!mergedPrompt.trim() && chipImageUrls.length === 0 && referenceImagesForRequest.length === 0) {
         toast.error("Please enter a prompt")
@@ -1505,6 +1521,7 @@ export function StudioBoardPage({ projectId }: StudioBoardPageProps) {
         tilesRef.current = [...optimisticTiles, ...tilesRef.current]
         setPendingCount((count) => count + 1)
       })
+      lastUserPanAtRef.current = Date.now()
       panToTiles(optimisticTiles)
 
       try {
@@ -1528,6 +1545,12 @@ export function StudioBoardPage({ projectId }: StudioBoardPageProps) {
             sourceImage: resolvedStudioSourceImage,
             sceneImage: resolvedStudioSceneImage,
             additionalInstructions: studioToolAdditionalInstructions,
+        aspectRatio: await resolveStudioToolAspectRatio(selectedStudioTool, {
+          sourceImage: resolvedStudioSourceImage,
+          sceneImage: resolvedStudioSceneImage,
+          aspectRatio: studioToolAspectRatio,
+        }),
+        outputTier: studioToolOutputTier,
           })
         }
 
@@ -1602,6 +1625,9 @@ export function StudioBoardPage({ projectId }: StudioBoardPageProps) {
         formData.append("n", String(numImages))
         if (studioToolPayload?.resolution) {
           formData.set("resolution", studioToolPayload.resolution)
+        }
+        if (studioToolPayload) {
+          formData.append("studio_output_tier", studioToolPayload.outputTier)
         }
         for (const [key, value] of Object.entries(selectedModelParameters)) {
           if (value == null || value === "") continue
@@ -1712,6 +1738,8 @@ export function StudioBoardPage({ projectId }: StudioBoardPageProps) {
       selectedStudioTool,
       selectedTile,
       studioToolAdditionalInstructions,
+      studioToolAspectRatio,
+      studioToolOutputTier,
       studioToolSceneImage,
       studioToolSourceImage,
     ],
@@ -1806,6 +1834,7 @@ export function StudioBoardPage({ projectId }: StudioBoardPageProps) {
     setTiles((prev) => [optimisticTile, ...prev])
     tilesRef.current = [optimisticTile, ...tilesRef.current]
     setPendingCount((count) => count + 1)
+    lastUserPanAtRef.current = Date.now()
     panToTiles([optimisticTile])
 
     try {
@@ -2137,6 +2166,10 @@ export function StudioBoardPage({ projectId }: StudioBoardPageProps) {
               sceneImage={studioToolSceneImage}
               additionalInstructions={studioToolAdditionalInstructions}
               onAdditionalInstructionsChange={setStudioToolAdditionalInstructions}
+        aspectRatio={studioToolAspectRatio}
+        onAspectRatioChange={setStudioToolAspectRatio}
+        outputTier={studioToolOutputTier}
+        onOutputTierChange={setStudioToolOutputTier}
               onSourceImageChange={setStudioToolSourceImage}
               onSceneImageChange={setStudioToolSceneImage}
               onGenerate={() => {

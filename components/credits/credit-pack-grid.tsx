@@ -12,7 +12,10 @@ import {
 } from '@/components/ui/dialog';
 import { createClient } from '@/lib/supabase/client';
 import { CREDIT_PACK_CENTS_PER_CREDIT } from '@/lib/credit-packs';
-import { NANO_BANANA_2_LITE_CREDITS_PER_IMAGE } from '@/lib/pricing-output-estimates';
+import {
+  NANO_BANANA_2_1_CREDITS_PER_1K_IMAGE,
+  NANO_BANANA_2_LITE_CREDITS_PER_IMAGE,
+} from '@/lib/pricing-output-estimates';
 import { FANVUE_CREDIT_PACKS, findFanvueCreditPack } from '@/lib/fanvue/credit-packs';
 import { fetchFanvueBillingUrl } from '@/lib/fanvue/open-billing-client';
 import { isPresenceProduct } from '@/lib/product/require-presence';
@@ -105,8 +108,9 @@ export function CreditPackGrid({ className, redirectPath = '/pricing' }: CreditP
     <section className={cn('mx-auto w-full max-w-7xl', className)}>
       <div
         className={cn(
-          'grid grid-cols-1 gap-4 sm:grid-cols-2',
-          isPresence ? 'lg:grid-cols-3' : 'xl:grid-cols-5'
+          isPresence
+            ? 'flex flex-wrap justify-center gap-4'
+            : 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5'
         )}
       >
         {isPresence
@@ -114,7 +118,8 @@ export function CreditPackGrid({ className, redirectPath = '/pricing' }: CreditP
               <article
                 key={pack.credits}
                 className={cn(
-                  'flex min-h-[250px] flex-col justify-between rounded-[22px] border border-border/70 bg-card/90 p-5 shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-lg'
+                  'flex min-h-[250px] w-full flex-col justify-between rounded-[22px] border border-border/70 bg-card/90 p-5 shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-lg',
+                  'sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)]'
                 )}
               >
                 <div>
@@ -125,7 +130,7 @@ export function CreditPackGrid({ className, redirectPath = '/pricing' }: CreditP
                     {pack.credits.toLocaleString()} credits
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    ~ {Math.floor(pack.credits / NANO_BANANA_2_LITE_CREDITS_PER_IMAGE).toLocaleString()} Nano Banana images
+                    ~ {Math.floor(pack.credits / NANO_BANANA_2_1_CREDITS_PER_1K_IMAGE).toLocaleString()} Nano Banana 2.1 images at 1K
                   </p>
                 </div>
 

@@ -26,23 +26,25 @@ test("isModerationGenerationFailure only matches moderation-like errors", () => 
   assert.equal(isModerationGenerationFailure(new Error("Insufficient credits")), false)
 })
 
-test("studio fallback chain starts with gpt image 2.5 flare", () => {
+test("studio fallback chain starts with gpt image 2.6 sunburst", () => {
   assert.deepEqual(STUDIO_IMAGE_FALLBACK_CHAIN, [
-    "openai/gpt-image-2.6/flare",
-    "google/nano-banana-2-lite",
-    "bytedance/seedream-5-lite",
+    "openai/gpt-image-2.6/sunburst",
+    "google/nano-banana-2.1",
+    "wavespeed-ai/qwen-image-2.1",
   ])
 })
 
 test("isStudioImageFallbackModel matches the rescue ladder", () => {
-  assert.equal(isStudioImageFallbackModel("openai/gpt-image-2.6/flare"), true)
+  assert.equal(isStudioImageFallbackModel("openai/gpt-image-2.6/sunburst"), true)
   assert.equal(isStudioImageFallbackModel("custom/character-swap"), false)
 })
 
 test("studio tool quality params use the locked generation tier per model", () => {
-  assert.deepEqual(getStudioToolFalQualityParams("google/nano-banana-2-lite"), {})
-  assert.deepEqual(getStudioToolFalQualityParams("openai/gpt-image-2.6/flare"), { quality: "high" })
-  assert.deepEqual(getStudioToolFalQualityParams("bytedance/seedream-5-lite"), {
-    resolutionPreset: "2K",
+  assert.deepEqual(getStudioToolFalQualityParams("google/nano-banana-2.1"), {
+    resolutionPreset: "1K",
+  })
+  assert.deepEqual(getStudioToolFalQualityParams("openai/gpt-image-2.6/sunburst"), { quality: "low" })
+  assert.deepEqual(getStudioToolFalQualityParams("wavespeed-ai/qwen-image-2.1"), {
+    resolution: "1k",
   })
 })

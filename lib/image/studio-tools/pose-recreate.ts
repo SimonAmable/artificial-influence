@@ -3,7 +3,7 @@ import type { ImageStudioToolDefinition } from "./types"
 export const POSE_RECREATE_TOOL: ImageStudioToolDefinition = {
   id: "pose_recreate",
   uiModelIdentifier: "custom/pose-recreate",
-  baseModelIdentifier: "openai/gpt-image-2.6/flare",
+  baseModelIdentifier: "openai/gpt-image-2.6/sunburst",
   name: "Pose Recreate",
   description: "Recreate a reference pose with your character.",
   historyToolTag: "pose_recreate",
@@ -32,5 +32,6 @@ export const POSE_RECREATE_TOOL: ImageStudioToolDefinition = {
     },
   ],
   inputKind: "dual-reference-swap",
+  aspectFollows: "scene",
   icon: "product",
 }

@@ -1,4 +1,5 @@
 import { fal } from "@fal-ai/client"
+import { recordGenerationFailure } from "@/lib/server/record-generation-failure"
 import {
   buildCatalogFalVideoRequest,
   isCatalogFalVideoModel,
@@ -818,13 +819,25 @@ export async function submitFalVideoQueue(
 ): Promise<{ requestId: string; endpointId: FalQueueEndpoint }> {
   configureFal()
   const webhookUrl = getFalWebhookUrl()
-  const submitted = await fal.queue.submit(endpointId, {
-    input: preserveProviderSafety({ ...input }) as never,
-    ...(webhookUrl ? { webhookUrl } : {}),
-  })
-  const requestId = submitted.request_id
-  if (!requestId) {
-    throw new Error("Fal queue submit did not return request_id")
+  let requestId: string | undefined
+  try {
+    const submitted = await fal.queue.submit(endpointId, {
+      input: preserveProviderSafety({ ...input }) as never,
+      ...(webhookUrl ? { webhookUrl } : {}),
+    })
+    requestId = submitted.request_id
+    if (!requestId) {
+      throw new Error("Fal queue submit did not return request_id")
+    }
+  } catch (error) {
+    await recordGenerationFailure({
+      error,
+      stage: "submit",
+      provider: "fal",
+      generationType: "video",
+      metadata: { fal_endpoint_id: endpointId },
+    })
+    throw error
   }
 
   return { requestId, endpointId }

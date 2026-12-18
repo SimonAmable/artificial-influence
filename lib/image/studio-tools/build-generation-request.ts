@@ -4,6 +4,7 @@ import type {
   ImageStudioToolDefinition,
   ImageStudioToolGenerationRequest,
 } from "./types"
+import { DEFAULT_STUDIO_TOOL_OUTPUT_TIER } from "./pricing"
 import { resolveBackendModelIdentifier } from "./registry"
 
 export interface StudioToolValidationError {
@@ -65,10 +66,11 @@ export function buildStudioToolGenerationRequest(
     ),
     tool: tool.historyToolTag,
     model: resolveBackendModelIdentifier(tool.uiModelIdentifier),
-    aspectRatio: tool.generation.aspectRatio,
+    aspectRatio: state.aspectRatio || tool.generation.aspectRatio,
     numImages: tool.generation.numImages,
     enhancePrompt: tool.generation.enhancePrompt,
     resolution: tool.generation.resolution,
+    outputTier: state.outputTier ?? DEFAULT_STUDIO_TOOL_OUTPUT_TIER,
     referenceImages,
   }
 }

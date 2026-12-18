@@ -119,9 +119,19 @@ function mapGenerationRow(
 
   const url = supabase.storage.from("public-bucket").getPublicUrl(path).data.publicUrl
   const referencePaths = generation.reference_images_supabase_storage_path ?? []
-  const reference_image_urls = referencePaths
+  const pathReferenceUrls = referencePaths
     .filter((p): p is string => typeof p === "string" && p.length > 0)
     .map((p) => supabase.storage.from("public-bucket").getPublicUrl(p).data.publicUrl)
+  // Custom studio tools also keep the exact reference URLs they used, in case the storage paths couldn't be inferred.
+  const metadataReferenceUrls = (() => {
+    const meta = generation.metadata as { studioToolReferenceUrls?: unknown } | null | undefined
+    const urls = meta?.studioToolReferenceUrls
+    return Array.isArray(urls)
+      ? urls.filter((u): u is string => typeof u === "string" && u.length > 0)
+      : []
+  })()
+  const reference_image_urls =
+    pathReferenceUrls.length >= metadataReferenceUrls.length ? pathReferenceUrls : metadataReferenceUrls
 
   return {
     id: generation.id,

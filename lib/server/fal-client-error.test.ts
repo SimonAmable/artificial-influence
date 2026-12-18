@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { ApiError } from "@fal-ai/client"
-import { formatFalClientError } from "./fal-client-error.ts"
+import { formatFalClientError, isFalAccountFailure } from "./fal-client-error.ts"
 
 function runTest(name: string, fn: () => void) {
   try {
@@ -49,4 +49,31 @@ runTest("formatFalClientError formats pydantic field errors with loc", () => {
   })
 
   assert.equal(formatFalClientError(error), "body.image_urls.0: Image too small")
+})
+
+runTest("isFalAccountFailure spots an exhausted fal balance", () => {
+  const error = new ApiError({
+    message: "Forbidden",
+    status: 403,
+    body: {
+      detail: "User is locked. Reason: Exhausted balance. Top up your balance at fal.ai/dashboard/billing.",
+    },
+  })
+
+  assert.equal(isFalAccountFailure(error), true)
+  assert.equal(
+    formatFalClientError(error),
+    "User is locked. Reason: Exhausted balance. Top up your balance at fal.ai/dashboard/billing.",
+  )
+})
+
+runTest("isFalAccountFailure ignores input errors", () => {
+  const error = new ApiError({
+    message: "Unprocessable Entity",
+    status: 422,
+    body: { detail: [{ loc: ["body", "prompt"], msg: "Prompt too long", type: "value_error" }] },
+  })
+
+  assert.equal(isFalAccountFailure(error), false)
+  assert.equal(isFalAccountFailure(new Error("Forbidden")), false)
 })

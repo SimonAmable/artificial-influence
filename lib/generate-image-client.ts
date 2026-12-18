@@ -3,6 +3,7 @@
  * Handles both sync (200) and async (202 + poll) responses.
  */
 
+import { toast } from 'sonner';
 import { waitForGenerationStatus } from '@/lib/generation-poll-manager';
 
 /** POST /api/generate-image 402, plain Error so devtools don’t surface a custom class name. */
@@ -150,6 +151,29 @@ function normalizeCallbacks(
   };
 }
 
+/** Dev only: show which model actually produced a custom-tool image and whether the 4K upscale ran. */
+function reportStudioToolDebug(studio: unknown): void {
+  if (!studio || typeof studio !== 'object') return;
+  const info = studio as {
+    tool?: string;
+    requestedModel?: string;
+    deliveredModel?: string;
+    fallbackUsed?: boolean;
+    tier?: string;
+    upscale?: string;
+    upscaleError?: string | null;
+  };
+  console.info('[studio-tool]', info);
+  const lines = [
+    `Model: ${info.deliveredModel ?? '?'}${info.fallbackUsed ? ` (fallback from ${info.requestedModel})` : ''}`,
+    `Output: ${(info.tier ?? '?').toUpperCase()} · upscale ${info.upscale ?? '?'}${info.upscaleError ? ` (${info.upscaleError})` : ''}`,
+  ];
+  const message = `Dev · ${info.tool ?? 'studio tool'}`;
+  const options = { description: lines.join('\n'), duration: 12000 };
+  if (info.fallbackUsed || info.upscale === 'failed') toast.warning(message, options);
+  else toast.info(message, options);
+}
+
 export async function generateImageAndWait(
   formData: FormData,
   optionsOrProgress?: GenerateImageCallbacks | ((message: string) => void),
@@ -196,6 +220,10 @@ export async function generateImageAndWait(
   }
 
   const data = await readApiResponsePayload(response);
+
+  if (process.env.NODE_ENV === 'development') {
+    reportStudioToolDebug(data.studio);
+  }
 
   if (response.status === 202) {
     const predictionId = data.predictionId as string;

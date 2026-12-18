@@ -11,6 +11,11 @@ import {
   type InfluencerInputSnapshot,
 } from "@/components/tools/influencer"
 import { ImageStudioToolInput } from "@/components/tools/image-studio"
+import { resolveStudioToolAspectRatio } from "@/lib/image/studio-tools/resolve-auto-aspect"
+import {
+  DEFAULT_STUDIO_TOOL_OUTPUT_TIER,
+  type StudioToolOutputTier,
+} from "@/lib/image/studio-tools/pricing"
 import {
   appendCharacterSwapVisionHints,
   buildStudioToolGenerationRequest,
@@ -252,6 +257,8 @@ function ImagePageContent() {
   const [studioToolSourceImage, setStudioToolSourceImage] = React.useState<ImageUpload | null>(null)
   const [studioToolSceneImage, setStudioToolSceneImage] = React.useState<ImageUpload | null>(null)
   const [studioToolAdditionalInstructions, setStudioToolAdditionalInstructions] = React.useState("")
+  const [studioToolAspectRatio, setStudioToolAspectRatio] = React.useState("match_input_image")
+  const [studioToolOutputTier, setStudioToolOutputTier] = React.useState<StudioToolOutputTier>(DEFAULT_STUDIO_TOOL_OUTPUT_TIER)
   const [historyImages, setHistoryImages] = React.useState<ImageHistoryItem[]>([])
   const [savedExamples, setSavedExamples] = React.useState<SavedExample[]>([])
   const [examplesViewerId, setExamplesViewerId] = React.useState<string | null>(null)
@@ -741,6 +748,8 @@ function ImagePageContent() {
         sourceImage: studioToolSourceImage,
         sceneImage: studioToolSceneImage,
         additionalInstructions: studioToolAdditionalInstructions,
+        aspectRatio: studioToolAspectRatio,
+        outputTier: studioToolOutputTier,
       })
     }
 
@@ -843,6 +852,12 @@ function ImagePageContent() {
         sourceImage: resolvedStudioSourceImage,
         sceneImage: resolvedStudioSceneImage,
         additionalInstructions: studioToolAdditionalInstructions,
+        aspectRatio: await resolveStudioToolAspectRatio(selectedStudioTool, {
+          sourceImage: resolvedStudioSourceImage,
+          sceneImage: resolvedStudioSceneImage,
+          aspectRatio: studioToolAspectRatio,
+        }),
+        outputTier: studioToolOutputTier,
       })
     }
 
@@ -960,6 +975,7 @@ function ImagePageContent() {
       
       if (studioToolPayload) {
         formData.append('aspect_ratio', studioToolPayload.aspectRatio)
+        formData.append('studio_output_tier', studioToolPayload.outputTier)
         if (studioToolPayload.resolution) {
           formData.set('resolution', studioToolPayload.resolution)
         }
@@ -1204,6 +1220,10 @@ function ImagePageContent() {
         sceneImage={studioToolSceneImage}
         additionalInstructions={studioToolAdditionalInstructions}
         onAdditionalInstructionsChange={setStudioToolAdditionalInstructions}
+        aspectRatio={studioToolAspectRatio}
+        onAspectRatioChange={setStudioToolAspectRatio}
+        outputTier={studioToolOutputTier}
+        onOutputTierChange={setStudioToolOutputTier}
         onSourceImageChange={setStudioToolSourceImage}
         onSceneImageChange={setStudioToolSceneImage}
         onGenerate={handleGenerate}
@@ -1236,6 +1256,8 @@ function ImagePageContent() {
     showQwenLoraControl,
     selectedStudioTool,
     studioToolAdditionalInstructions,
+    studioToolAspectRatio,
+    studioToolOutputTier,
     studioToolSceneImage,
     studioToolSourceImage,
   ])

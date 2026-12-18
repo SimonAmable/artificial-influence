@@ -4,6 +4,7 @@ import * as React from "react"
 import type { ImageUpload } from "@/components/shared/upload/photo-upload"
 import type { Model } from "@/lib/types/models"
 import type { ImageStudioToolDefinition } from "@/lib/image/studio-tools/types"
+import type { StudioToolOutputTier } from "@/lib/image/studio-tools/pricing"
 import { DualReferenceSwapInputBox } from "./dual-reference-swap-input-box"
 
 export interface ImageStudioToolInputProps {
@@ -23,6 +24,10 @@ export interface ImageStudioToolInputProps {
   showModelSelector?: boolean
   allowConcurrent?: boolean
   allowOptionsDuringGeneration?: boolean
+  aspectRatio?: string
+  onAspectRatioChange?: (aspectRatio: string) => void
+  outputTier?: StudioToolOutputTier
+  onOutputTierChange?: (tier: StudioToolOutputTier) => void
 }
 
 export function ImageStudioToolInput({

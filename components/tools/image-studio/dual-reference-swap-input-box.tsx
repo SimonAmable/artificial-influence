@@ -21,7 +21,15 @@ import {
 import type { Model } from "@/lib/types/models"
 import { ModelIcon } from "@/components/shared/icons/model-icon"
 import { estimateStudioToolCredits } from "@/lib/image/studio-tools/estimate-credits"
-import { getStudioToolByUiModel } from "@/lib/image/studio-tools/registry"
+import {
+  DEFAULT_STUDIO_TOOL_OUTPUT_TIER,
+  STUDIO_TOOL_OUTPUT_TIERS,
+  type StudioToolOutputTier,
+} from "@/lib/image/studio-tools/pricing"
+import {
+  AspectRatioIcon,
+  formatAspectRatioLabel,
+} from "@/components/shared/selectors/aspect-ratio-selector"
 import type { ImageStudioReferenceSlot } from "@/lib/image/studio-tools/types"
 import { GenerateShaderButton } from "@/components/tools/influencer/generate-shader-button"
 import {
@@ -74,6 +82,21 @@ function StudioToolAdditionalInstructionsField({
   )
 }
 
+const STUDIO_TOOL_ASPECT_RATIOS = [
+  "match_input_image",
+  "1:1",
+  "4:5",
+  "3:4",
+  "2:3",
+  "9:16",
+  "5:4",
+  "4:3",
+  "3:2",
+  "16:9",
+] as const
+
+const STUDIO_TOOL_TIER_LABELS: Record<StudioToolOutputTier, string> = { "1k": "1K", "4k": "4K" }
+
 export interface DualReferenceSwapInputBoxProps {
   className?: string
   referenceSlots: ImageStudioReferenceSlot[]
@@ -91,6 +114,10 @@ export interface DualReferenceSwapInputBoxProps {
   showModelSelector?: boolean
   allowConcurrent?: boolean
   allowOptionsDuringGeneration?: boolean
+  aspectRatio?: string
+  onAspectRatioChange?: (aspectRatio: string) => void
+  outputTier?: StudioToolOutputTier
+  onOutputTierChange?: (tier: StudioToolOutputTier) => void
 }
 
 function formatModelName(identifier: string, name: string): string {
@@ -122,6 +149,10 @@ export function DualReferenceSwapInputBox({
   showModelSelector = false,
   allowConcurrent = false,
   allowOptionsDuringGeneration = false,
+  aspectRatio = "match_input_image",
+  onAspectRatioChange,
+  outputTier = DEFAULT_STUDIO_TOOL_OUTPUT_TIER,
+  onOutputTierChange,
 }: DualReferenceSwapInputBoxProps) {
   const sourceInputRef = React.useRef<HTMLInputElement>(null)
   const sceneInputRef = React.useRef<HTMLInputElement>(null)
@@ -141,15 +172,10 @@ export function DualReferenceSwapInputBox({
     () => models.find((m) => m.identifier === selectedModel) ?? null,
     [models, selectedModel],
   )
-  const estimatedCredits = React.useMemo(() => {
-    if (!selectedModelObject) return null
-    const tool = selectedModel ? getStudioToolByUiModel(selectedModel) : null
-    return estimateStudioToolCredits({
-      baseModelIdentifier: tool?.baseModelIdentifier ?? selectedModelObject.identifier,
-      model_cost: selectedModelObject.model_cost,
-      pricing_config: selectedModelObject.pricing_config,
-    })
-  }, [selectedModel, selectedModelObject])
+  const estimatedCredits = React.useMemo(
+    () => estimateStudioToolCredits({ outputTier }),
+    [outputTier],
+  )
 
   const handleQuickUpload = React.useCallback(
     (target: "source" | "scene", file?: File) => {
@@ -341,6 +367,61 @@ export function DualReferenceSwapInputBox({
                   </AnimatedControlItem>
                 ) : null}
               </AnimatePresence>
+
+              <AnimatedControlItem>
+                <Select
+                  value={aspectRatio}
+                  onValueChange={(value) => onAspectRatioChange?.(value)}
+                  disabled={!allowOptionsDuringGeneration && isGenerating}
+                >
+                  <SelectTrigger id="aspect-ratio-select-studio-tool" hideChevron className={influencerControlPillClassName}>
+                    <SelectValue placeholder="Aspect ratio">
+                      <div className="flex items-center gap-2">
+                        <AspectRatioIcon ratio={aspectRatio} />
+                        <AnimatedSelectLabel value={formatAspectRatioLabel(aspectRatio)} />
+                      </div>
+                    </SelectValue>
+                  </SelectTrigger>
+                  <PromptControlMenuContent className="min-w-[10rem]">
+                    <PromptControlMenuGroup label="Aspect ratio">
+                      {STUDIO_TOOL_ASPECT_RATIOS.map((ratio) => (
+                        <PromptControlMenuItem
+                          key={ratio}
+                          value={ratio}
+                          icon={<AspectRatioIcon ratio={ratio} />}
+                          label={formatAspectRatioLabel(ratio)}
+                        />
+                      ))}
+                    </PromptControlMenuGroup>
+                  </PromptControlMenuContent>
+                </Select>
+              </AnimatedControlItem>
+
+              <AnimatedControlItem>
+                <Select
+                  value={outputTier}
+                  onValueChange={(value) => onOutputTierChange?.(value as StudioToolOutputTier)}
+                  disabled={!allowOptionsDuringGeneration && isGenerating}
+                >
+                  <SelectTrigger id="quality-select-studio-tool" hideChevron className={influencerControlPillClassName}>
+                    <SelectValue placeholder="Quality">
+                      <AnimatedSelectLabel value={STUDIO_TOOL_TIER_LABELS[outputTier]} />
+                    </SelectValue>
+                  </SelectTrigger>
+                  <PromptControlMenuContent className="min-w-[10rem]">
+                    <PromptControlMenuGroup label="Quality">
+                      {STUDIO_TOOL_OUTPUT_TIERS.map((tier) => (
+                        <PromptControlMenuItem
+                          key={tier}
+                          value={tier}
+                          label={STUDIO_TOOL_TIER_LABELS[tier]}
+                          description={`${estimateStudioToolCredits({ outputTier: tier })} credits`}
+                        />
+                      ))}
+                    </PromptControlMenuGroup>
+                  </PromptControlMenuContent>
+                </Select>
+              </AnimatedControlItem>
             </div>
             <div className="ml-auto shrink-0">
               <GenerateShaderButton
@@ -349,7 +430,7 @@ export function DualReferenceSwapInputBox({
                 isGenerating={isGenerating}
                 allowConcurrent={allowConcurrent}
                 onGenerate={onGenerate}
-                creditCost={estimatedCredits ?? "-"}
+                creditCost={estimatedCredits}
               />
             </div>
           </div>

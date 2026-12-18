@@ -29,6 +29,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { FOUNDER_NOTE_PHOTO_SRC } from '@/lib/onboarding/founder-note';
 import { presenceLandingCopy } from '@/lib/constants/presence-landing-content';
+import { PresencePriceComparison } from '@/components/landing/presence/presence-price-comparison';
 
 const FOUNDER_X_PROFILE_HREF = 'https://x.com/Simoncodingshit' as const;
 const FOUNDER_X_PROOF_POST_HREF =
@@ -934,6 +935,7 @@ function PresenceCreditPricing({ embedded = false, compact = false }: PricingSec
         <p className="mt-2 text-sm text-muted-foreground">{presenceLandingCopy.pricing.description}</p>
       </header>
       <CreditPackGrid />
+      {compact ? null : <PresencePriceComparison className="mt-16 px-0 sm:mt-24 sm:px-0 lg:px-0" />}
     </section>
   );
 }

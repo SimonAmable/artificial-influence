@@ -3,7 +3,7 @@ import type { ImageStudioToolDefinition } from "./types"
 export const SHOT_RECREATE_TOOL: ImageStudioToolDefinition = {
   id: "shot_recreate",
   uiModelIdentifier: "custom/shot-recreate",
-  baseModelIdentifier: "openai/gpt-image-2.6/flare",
+  baseModelIdentifier: "openai/gpt-image-2.6/sunburst",
   name: "Shot Recreate",
   description: "Recreate a reference shot with your character.",
   historyToolTag: "shot_recreate",
@@ -35,6 +35,7 @@ export const SHOT_RECREATE_TOOL: ImageStudioToolDefinition = {
     },
   ],
   inputKind: "dual-reference-swap",
+  aspectFollows: "scene",
   requiresReferenceAnalysis: true,
   includeSceneReferenceInGeneration: false,
   icon: "product",

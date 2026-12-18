@@ -14,7 +14,7 @@ export const characterSwapVisionHintsSchema = z.object({
 
 export type CharacterSwapVisionHints = z.infer<typeof characterSwapVisionHintsSchema>
 
-export const CHARACTER_SWAP_ANALYSIS_MODEL = "google/gemini-2.5-flash" as const
+export const CHARACTER_SWAP_ANALYSIS_MODEL = "google/gemini-3-flash" as const
 
 export const CHARACTER_SWAP_ANALYSIS_INSTRUCTIONS = [
   "You are helping an image model perform a character swap using two reference images.",

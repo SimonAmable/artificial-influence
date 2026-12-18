@@ -3,7 +3,7 @@ import type { ImageStudioToolDefinition } from "./types"
 export const FACE_SWAP_TOOL: ImageStudioToolDefinition = {
   id: "face_swap",
   uiModelIdentifier: "custom/face-swap",
-  baseModelIdentifier: "openai/gpt-image-2.6/flare",
+  baseModelIdentifier: "openai/gpt-image-2.6/sunburst",
   name: "Face Swap",
   description: "Transfer face, head, hair, and skin onto a target person or scene.",
   historyToolTag: "face_swap",
@@ -34,5 +34,6 @@ export const FACE_SWAP_TOOL: ImageStudioToolDefinition = {
     },
   ],
   inputKind: "dual-reference-swap",
+  aspectFollows: "scene",
   icon: "product",
 }

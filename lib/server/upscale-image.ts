@@ -144,6 +144,28 @@ function buildReplicateSeedVr2Input(
   }
 }
 
+/**
+ * Upscale a generated image to ~4MP and return the upscaled output URL.
+ * Used by the custom studio tools; no credits are charged here and no
+ * generation row is written (the caller stores the result).
+ */
+export async function upscaleImageUrlTo4mp(imageUrl: string): Promise<string> {
+  if (!process.env.REPLICATE_API_TOKEN) {
+    throw new Error("REPLICATE_API_TOKEN environment variable is not set.")
+  }
+  const replicate = new Replicate({ auth: process.env.REPLICATE_API_TOKEN })
+  const output = await replicate.run(UPSCALE_REPLICATE_MODEL_ID as `${string}/${string}`, {
+    input: buildReplicateUpscaleInput(imageUrl.trim(), {
+      upscale_mode: "target",
+      target: 4,
+      output_format: "png",
+    }),
+  })
+  const outputUrl = extractUpscaleOutputUrl(output)
+  if (!outputUrl) throw new Error("Unexpected output from upscale model.")
+  return outputUrl
+}
+
 export type RunImageUpscaleOptions = {
   supabase: SupabaseClient
   userId: string

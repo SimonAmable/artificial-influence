@@ -3,9 +3,9 @@ import { isContentModerationMessage } from "@/lib/generate-image-client"
 
 /** Moderation rescue ladder for proprietary studio tools. */
 export const STUDIO_IMAGE_FALLBACK_CHAIN = [
-  "openai/gpt-image-2.6/flare",
-  "google/nano-banana-2-lite",
-  "bytedance/seedream-5-lite",
+  "openai/gpt-image-2.6/sunburst",
+  "google/nano-banana-2.1",
+  "wavespeed-ai/qwen-image-2.1",
 ] as const
 
 export type StudioImageFallbackModelId = (typeof STUDIO_IMAGE_FALLBACK_CHAIN)[number]
@@ -39,12 +39,12 @@ export function getStudioToolFalQualityParams(
   model: StudioImageFallbackModelId,
 ): Record<string, unknown> {
   switch (model) {
-    case "google/nano-banana-2-lite":
-      return {}
-    case "openai/gpt-image-2.6/flare":
-      return { quality: "high" as const }
-    case "bytedance/seedream-5-lite":
-      return { resolutionPreset: "2K" }
+    case "google/nano-banana-2.1":
+      return { resolutionPreset: "1K" }
+    case "openai/gpt-image-2.6/sunburst":
+      return { quality: "low" as const }
+    case "wavespeed-ai/qwen-image-2.1":
+      return { resolution: "1k" }
     default: {
       const _exhaustive: never = model
       return _exhaustive

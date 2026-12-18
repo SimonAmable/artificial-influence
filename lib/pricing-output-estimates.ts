@@ -1,6 +1,9 @@
 /** Marketing credit-to-output estimates for pricing cards (typical defaults). */
 
-export const NANO_BANANA_2_LITE_CREDITS_PER_IMAGE = 10;
+/** Matches models.pricing_config (migration 20261218010000_nano_banana_five_cents). */
+export const NANO_BANANA_2_LITE_CREDITS_PER_IMAGE = 5;
+/** Nano Banana 2.1 at 1K, same migration. */
+export const NANO_BANANA_2_1_CREDITS_PER_1K_IMAGE = 5;
 export const VEO_31_FAST_CREDITS_PER_SECOND = 30;
 /** Marketing default clip length for plan-card video estimates. */
 export const VEO_31_FAST_FEATURED_CLIP_SECONDS = 5;
@@ -29,7 +32,7 @@ export const PRICING_ESTIMATE_MODELS = [
   {
     id: 'nano-banana-2',
     name: 'Nano Banana 2',
-    creditsPerUnit: 10,
+    creditsPerUnit: 5,
     creditsPerUnitMax: 40,
     unit: 'image',
   },

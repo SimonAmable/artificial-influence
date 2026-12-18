@@ -319,6 +319,14 @@
     touch-action: pan-y;
     height: 100%;
   }
+  /*
+   * body is the page's one scroller. If html could scroll too, anything poking
+   * a pixel past body gave it a second scroll bar next to body's.
+   * Guides opt back into document scrolling with html.guides-scroll-root below.
+   */
+  html {
+    overflow-y: hidden;
+  }
   body {
     @apply bg-background text-foreground;
   }

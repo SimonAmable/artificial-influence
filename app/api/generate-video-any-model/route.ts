@@ -1,6 +1,7 @@
 import Replicate from 'replicate';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedRequestContext } from '@/lib/server/request-auth';
+import { recordGenerationFailure } from '@/lib/server/record-generation-failure';
 import { authContextFailureResponse } from '@/lib/server/require-active-user';
 import { checkUserHasCredits, deductUserCreditsUpTo } from '@/lib/credits';
 import { inferStoragePathFromUrl } from '@/lib/assets/library';
@@ -72,6 +73,7 @@ function collectStoragePaths(values: unknown[]): string[] {
 
 export async function POST(request: NextRequest) {
   const requestStartTime = Date.now();
+  const failureContext: { userId: string | null; model: string | null } = { userId: null, model: null };
   console.log('[generate-video-test] ===== Request started =====');
   
   try {
@@ -86,6 +88,7 @@ export async function POST(request: NextRequest) {
       return authContextFailureResponse(authError);
     }
     console.log('[generate-video-test] ✓ User authenticated:', { userId: user.id });
+    failureContext.userId = user.id;
 
     // Parse JSON body
     const body = await request.json();
@@ -166,6 +169,7 @@ export async function POST(request: NextRequest) {
       ? GENJUTSU_BASE_MODEL
       : normalizeFalVideoModelIdentifier(normalizedModel) ?? normalizedModel;
     const storedModelIdentifier = isGenjutsu ? GENJUTSU_UI_MODEL : catalogModelIdentifier;
+    failureContext.model = storedModelIdentifier;
     const isMotionCopy = isMotionCopyModelIdentifier(normalizedModel);
     const motionCopyImage = image || body.imagePublicUrl;
     const motionCopyVideo = body.video || body.videoPublicUrl;
@@ -1243,6 +1247,14 @@ export async function POST(request: NextRequest) {
 
   } catch (err) {
     console.error('[generate-video-test] Error:', err);
+    await recordGenerationFailure({
+      error: err,
+      stage: 'submit',
+      model: failureContext.model,
+      userId: failureContext.userId,
+      generationType: 'video',
+      metadata: { route: 'generate-video-any-model' },
+    });
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to generate video' },
       { status: 500 }

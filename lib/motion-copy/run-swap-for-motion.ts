@@ -8,6 +8,7 @@ import { resolveReferenceImageForGeneration } from "@/lib/image/resolve-referenc
 import { resolveReferenceVideoForGeneration } from "@/lib/video/resolve-reference-for-generation"
 import { CHARACTER_SWAP_TOOL } from "@/lib/image/studio-tools/character-swap"
 import { FACE_SWAP_TOOL } from "@/lib/image/studio-tools/face-swap"
+import { resolveStudioToolAspectRatio } from "@/lib/image/studio-tools/resolve-auto-aspect"
 import { buildStudioToolGenerationRequest } from "@/lib/image/studio-tools/build-generation-request"
 import {
   appendCharacterSwapVisionHints,
@@ -78,6 +79,7 @@ export async function runSwapForMotionCopy(input: {
   const studioRequest = buildStudioToolGenerationRequest(studioTool, {
     sourceImage: resolvedCharacter,
     sceneImage,
+    aspectRatio: await resolveStudioToolAspectRatio(studioTool, { sourceImage: resolvedCharacter, sceneImage }),
   })
 
   let prompt = studioRequest.prompt

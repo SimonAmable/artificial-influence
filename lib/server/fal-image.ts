@@ -1,4 +1,5 @@
 import { fal } from "@fal-ai/client"
+import { recordGenerationFailure } from "@/lib/server/record-generation-failure"
 import { getFalWebhookUrl } from "@/lib/server/fal-webhook-url"
 import { preserveProviderSafety } from "@/lib/server/minimal-moderation"
 import { aspectRatioToDimensions } from "@/lib/utils/model-parameters"
@@ -676,13 +677,25 @@ export async function submitFalImageQueue(
 ): Promise<{ requestId: string; endpointId: FalImageEndpoint }> {
   configureFal()
   const webhookUrl = getFalWebhookUrl()
-  const submitted = await fal.queue.submit(endpointId, {
-    input: preserveProviderSafety({ ...input }) as never,
-    ...(webhookUrl ? { webhookUrl } : {}),
-  })
-  const requestId = submitted.request_id
-  if (!requestId) {
-    throw new Error("Fal queue submit did not return request_id")
+  let requestId: string | undefined
+  try {
+    const submitted = await fal.queue.submit(endpointId, {
+      input: preserveProviderSafety({ ...input }) as never,
+      ...(webhookUrl ? { webhookUrl } : {}),
+    })
+    requestId = submitted.request_id
+    if (!requestId) {
+      throw new Error("Fal queue submit did not return request_id")
+    }
+  } catch (error) {
+    await recordGenerationFailure({
+      error,
+      stage: "submit",
+      provider: "fal",
+      generationType: "image",
+      metadata: { fal_endpoint_id: endpointId },
+    })
+    throw error
   }
 
   return { requestId, endpointId }

@@ -552,13 +552,11 @@ const baseMegaNavGroups: MegaNavGroup[] = [
   {
     label: "Guides",
     path: "/guides",
-    badge: "new",
     iconPhosphor: "book-open-text",
   },
   {
     label: "Content",
     path: "/content",
-    badge: "new",
     iconSrc: "/brand_icons/fanvue_logo.png",
     products: ["presence-studio"],
   },
@@ -571,14 +569,12 @@ const baseMegaNavGroups: MegaNavGroup[] = [
   {
     label: "Studio",
     path: "/studio",
-    badge: "new",
     iconPhosphor: "squares-four",
     simpleItems: [
       {
         path: "/studio",
         label: "Studio",
         description: "Project-based image generation on an infinite canvas",
-        badge: "new",
         iconPhosphor: "squares-four",
         searchKeywords: [
           "studio",

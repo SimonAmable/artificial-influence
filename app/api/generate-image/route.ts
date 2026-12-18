@@ -1,4 +1,10 @@
 import { generateImage } from 'ai';
+import {
+  FAL_ACCOUNT_FAILURE_USER_MESSAGE,
+  formatFalClientError,
+  isFalAccountFailure,
+} from '@/lib/server/fal-client-error';
+import { recordGenerationFailure } from '@/lib/server/record-generation-failure';
 import { replicate } from '@ai-sdk/replicate';
 import { xai } from '@ai-sdk/xai';
 import Replicate from 'replicate';
@@ -28,6 +34,8 @@ import {
   isSupportedFalImageModel,
   submitFalImageQueue,
 } from '@/lib/server/fal-image';
+import { upscaleImageUrlTo4mp } from '@/lib/server/upscale-image';
+import { getStudioToolCredits, parseStudioToolOutputTier } from '@/lib/image/studio-tools/pricing';
 import { buildQwenImage21WaveSpeedRequest } from '@/lib/server/wavespeed-qwen-image-21-request';
 import { parseWaveSpeedLorasFormValue } from '@/lib/image/wavespeed-loras';
 import { submitWaveSpeedPrediction } from '@/lib/server/wavespeed-video';
@@ -61,8 +69,6 @@ import {
   generateStudioToolImageWithFallback,
   isModerationGenerationFailure,
   isStudioImageToolTag,
-  resolveStudioToolMaxQuotedCredits,
-  resolveStudioToolPricingQuote,
 } from '@/lib/server/studio-tool-image-generation';
 import { resolveXaiImageQuality } from '@/lib/grok-image-2';
 
@@ -72,6 +78,7 @@ const PAID_CONCURRENCY_LIMIT = 3;
 
 export async function POST(request: NextRequest) {
   const requestStartTime = Date.now();
+  const failureContext: { userId: string | null; model: string | null } = { userId: null, model: null };
   console.log('[generate-image] ===== Request started =====');
   
   try {
@@ -89,6 +96,7 @@ export async function POST(request: NextRequest) {
       return authContextFailureResponse(authError);
     }
     console.log('[generate-image] ✓ User authenticated:', { userId: user.id, email: user.email });
+    failureContext.userId = user.id;
 
     // Clean stale pending requests so users are not blocked forever by abandoned runs.
     const staleCutoff = new Date(Date.now() - STALE_PENDING_MINUTES * 60 * 1000).toISOString();
@@ -182,6 +190,7 @@ export async function POST(request: NextRequest) {
     const enhancePromptValue = formData.get('enhancePrompt');
     const shouldEnhance = enhancePromptValue === 'true';
     const modelIdentifier = (formData.get('model') as string) || DEFAULT_IMAGE_MODEL_IDENTIFIER;
+    failureContext.model = modelIdentifier;
     
     // Get optional parameters from form data
     const aspectRatio = formData.get('aspectRatio') as string | null;
@@ -346,8 +355,9 @@ export async function POST(request: NextRequest) {
     const requiredCredits = pricingQuote.quotedCredits;
     const pricingSnapshot = pricingQuote.pricingSnapshot;
     const studioImageToolRequest = isStudioImageToolTag(tool);
+    const studioOutputTier = parseStudioToolOutputTier(formData.get('studio_output_tier'));
     const creditsToReserve = studioImageToolRequest
-      ? await resolveStudioToolMaxQuotedCredits(supabase)
+      ? getStudioToolCredits(studioOutputTier)
       : requiredCredits;
 
     const hasCredits = await checkUserHasCredits(user.id, creditsToReserve, supabase);
@@ -589,22 +599,32 @@ export async function POST(request: NextRequest) {
           aspectRatio: studioAspectRatio,
           prompt: finalPrompt,
           referenceImageUrls,
-          supabase,
-          userId: user.id,
+          tool,
         });
 
-        const deliveredPricingQuote = await resolveStudioToolPricingQuote(
-          supabase,
-          studioResult.deliveredModel,
-        );
-        const deliveredCredits = deliveredPricingQuote.quotedCredits;
+        // 4K output auto-upscales to ~4MP and saves only the upscaled image; 1K keeps the generated image.
+        let finalImageUrl = studioResult.imageUrl;
+        let upscaleStatus: 'skipped' | 'upscaled' | 'failed' = 'skipped';
+        let upscaleError: string | null = null;
+        if (studioOutputTier === '4k') {
+          try {
+            finalImageUrl = await upscaleImageUrlTo4mp(studioResult.imageUrl);
+            upscaleStatus = 'upscaled';
+          } catch (error) {
+            upscaleStatus = 'failed';
+            upscaleError = error instanceof Error ? error.message : String(error);
+            console.warn('[generate-image] Studio tool 4MP upscale failed, keeping original image:', upscaleError);
+          }
+        }
+
+        const deliveredCredits = getStudioToolCredits(studioOutputTier);
         const autoStrip = await getAutoStripImageMetadata(supabase, user.id);
         const stored = await uploadPreparedGeneratedImage({
           autoStrip,
           index: 0,
           mimeType: 'image/png',
           modelIdentifier: studioResult.deliveredModel,
-          remoteUrl: studioResult.imageUrl,
+          remoteUrl: finalImageUrl,
           supabase,
           userId: user.id,
         });
@@ -615,6 +635,12 @@ export async function POST(request: NextRequest) {
             fallbackReason: studioResult.fallbackReason ?? null,
             fallbackUsed: studioResult.fallbackUsed,
             requestedModel: studioResult.requestedModel,
+          },
+          studioToolReferenceUrls: referenceImageUrls,
+          studioOutput: {
+            tier: studioOutputTier,
+            upscale: upscaleStatus,
+            upscaleError,
           },
         };
 
@@ -634,7 +660,7 @@ export async function POST(request: NextRequest) {
             status: 'completed',
             metadata: studioMetadata,
             quoted_credits: deliveredCredits,
-            pricing_snapshot: deliveredPricingQuote.pricingSnapshot,
+            pricing_snapshot: { strategy: 'studio_tool_flat', tier: studioOutputTier, credits: deliveredCredits },
             character_asset_id: characterAssetId,
             finished_at: new Date().toISOString(),
             ...studioBoardFieldsForIndex(studioBoardFields, 0),
@@ -666,6 +692,16 @@ export async function POST(request: NextRequest) {
           warnings: [],
           creditsUsed: deliveredCredits,
           generationId: savedGeneration?.id ?? null,
+          upscale: upscaleStatus,
+          studio: {
+            tool,
+            requestedModel: studioResult.requestedModel,
+            deliveredModel: studioResult.deliveredModel,
+            fallbackUsed: studioResult.fallbackUsed,
+            tier: studioOutputTier,
+            upscale: upscaleStatus,
+            upscaleError,
+          },
         });
       } catch (studioError) {
         if (isModerationGenerationFailure(studioError)) {
@@ -1428,15 +1464,38 @@ export async function POST(request: NextRequest) {
     const totalTime = Date.now() - requestStartTime;
     console.error('[generate-image] ===== Error occurred after', totalTime, 'ms =====');
     console.error('[generate-image] Error details:', error);
+    await recordGenerationFailure({
+      error,
+      stage: 'submit',
+      model: failureContext.model,
+      userId: failureContext.userId,
+      generationType: 'image',
+      metadata: { route: 'generate-image' },
+    });
     
+    if (isFalAccountFailure(error)) {
+      console.error(
+        '[generate-image] FAL ACCOUNT FAILURE — every fal model is down until this is fixed:',
+        formatFalClientError(error)
+      );
+      return NextResponse.json(
+        {
+          error: 'Model temporarily unavailable',
+          message: FAL_ACCOUNT_FAILURE_USER_MESSAGE,
+        },
+        { status: 503 }
+      );
+    }
+
     // Handle AI SDK specific errors
     if (error instanceof Error) {
-      console.error('[generate-image] Error message:', error.message);
+      const message = formatFalClientError(error);
+      console.error('[generate-image] Error message:', message);
       console.error('[generate-image] Error stack:', error.stack);
       return NextResponse.json(
         { 
           error: 'Failed to generate image',
-          message: error.message 
+          message,
         },
         { status: 500 }
       );
